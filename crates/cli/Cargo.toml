@@ -1,0 +1,13 @@
+[package]
+name = "reforged-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[[bin]]
+name = "fileforge"
+path = "src/main.rs"

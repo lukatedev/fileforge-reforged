@@ -1,0 +1,42 @@
+# Maps every acceptance criterion to its tests. `phase` is the last phase closed:
+# criteria due up to it must pass, later ones are reported as PENDING.
+phase = 0
+
+[criteria]
+A01 = { phase = 1, tests = [] }
+A02 = { phase = 1, tests = [] }
+A03 = { phase = 1, tests = [] }
+A04 = { phase = 1, tests = [] }
+A05 = { phase = 1, tests = [] }
+A06 = { phase = 1, tests = [] }
+A07 = { phase = 1, tests = [] }
+A08 = { phase = 1, tests = [] }
+A09 = { phase = 3, tests = [] }
+A10 = { phase = 3, tests = [] }
+A11 = { phase = 3, tests = [] }
+A12 = { phase = 3, tests = [] }
+A13 = { phase = 3, tests = [] }
+A14 = { phase = 4, tests = [] }
+A15 = { phase = 4, tests = [] }
+A16 = { phase = 4, tests = [] }
+A17 = { phase = 4, tests = [] }
+A18 = { phase = 4, tests = [] }
+A19 = { phase = 5, tests = [] }
+A20 = { phase = 5, tests = [] }
+A21 = { phase = 5, tests = [] }
+A22 = { phase = 5, tests = [] }
+R01 = { phase = 5, tests = [] }
+R02 = { phase = 5, tests = [] }
+R03 = { phase = 5, tests = [] }
+R04 = { phase = 5, tests = [] }
+R05 = { phase = 5, tests = [] }
+R06 = { phase = 5, tests = [] }
+R07 = { phase = 5, tests = [] }
+R08 = { phase = 5, tests = [] }
+R09 = { phase = 5, tests = [] }
+R10 = { phase = 5, tests = [] }
+R11 = { phase = 5, tests = [] }
+R12 = { phase = 5, tests = [] }
+R13 = { phase = 5, tests = [] }
+R14 = { phase = 5, tests = [] }
+R15 = { phase = 5, tests = [] }
