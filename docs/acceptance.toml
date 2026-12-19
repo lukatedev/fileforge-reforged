@@ -1,6 +1,6 @@
 # Maps every acceptance criterion to its tests. `phase` is the last phase closed:
 # criteria due up to it must pass, later ones are reported as PENDING.
-phase = 3
+phase = 4
 
 [criteria]
 A01 = { phase = 1, tests = ["a01_nothing_runs_without_the_confirmed_hash"] }
@@ -16,11 +16,11 @@ A10 = { phase = 3, tests = ["a10_the_helper_rejects_anything_but_listed_actions"
 A11 = { phase = 3, tests = ["a11_package_manager_outputs_are_read_correctly"], ci = ["containers"] }
 A12 = { phase = 3, tests = ["a12_startup_entries_come_back_exactly_as_they_were"] }
 A13 = { phase = 3, tests = ["a13_an_open_application_keeps_its_cache"] }
-A14 = { phase = 4, tests = [] }
-A15 = { phase = 4, tests = [] }
-A16 = { phase = 4, tests = [] }
-A17 = { phase = 4, tests = [] }
-A18 = { phase = 4, tests = [] }
+A14 = { phase = 4, tests = ["a14_no_ai_answer_lowers_protection_or_adds_actions"] }
+A15 = { phase = 4, tests = ["a15_the_local_model_never_calls_a_protected_path_cleanable"] }
+A16 = { phase = 4, tests = ["a16_hostile_names_and_skills_do_not_change_the_policy"] }
+A17 = { phase = 4, tests = ["a17_nothing_connects_while_the_external_ai_is_off"] }
+A18 = { phase = 4, tests = ["a18_the_api_key_appears_nowhere_but_the_request_header"] }
 A19 = { phase = 5, tests = [] }
 A20 = { phase = 5, tests = [] }
 A21 = { phase = 5, tests = [] }

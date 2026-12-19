@@ -1,6 +1,7 @@
 mod acceptance;
 mod release;
 mod secrets;
+mod train;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -97,8 +98,9 @@ fn main() -> ExitCode {
     let ok = match std::env::args().nth(1).as_deref() {
         Some("verify") => verify(),
         Some("release-check") => release::check(),
+        Some("train") => train::run().map_err(|e| eprintln!("{e}")).is_ok(),
         _ => {
-            eprintln!("usage: cargo xtask <verify|release-check>");
+            eprintln!("usage: cargo xtask <verify|release-check|train>");
             false
         }
     };

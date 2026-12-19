@@ -1,0 +1,47 @@
+# Synthetic paths only; no real computer contributed to this file.
+# Applications are split: a name seen in training never appears in evaluation.
+
+train_apps = ["firefox", "chromium", "npm", "gradle", "spotify", "steam", "vscode", "discord", "blender", "gimp", "thunderbird", "cargo", "maven", "slack", "obs", "kdenlive", "vlc", "zoom", "yarn", "composer"]
+test_apps = ["brave", "pnpm", "telegram", "inkscape", "audacity", "lutris", "signal", "godot", "nuget", "libreoffice", "krita", "heroic"]
+
+[[class]]
+name = "cache"
+paths = ["~/.cache/{app}", "~/.cache/{app}/{hex}", "~/.cache/{app}/Cache/{hex}", "~/.config/{app}/Cache", "~/.config/{app}/GPUCache/data_{n}", "~/Library/Caches/{app}", "~/AppData/Local/{app}/Cache/{hex}.bin", "~/.{app}/cache/{hex}", "~/.local/share/{app}/shadercache/{hex}", "~/.config/{app}/Code Cache/js/{hex}"]
+# Kinds of folder never seen in training.
+holdout = ["~/.thumbnails/{hex}.png","~/AppData/Local/{app}/ShaderCache/{hex}","~/.local/share/{app}/webcache/{hex}"]
+
+[[class]]
+name = "log"
+paths = ["~/.local/share/{app}/logs", "~/.config/{app}/logs/main.log", "~/.{app}/log/{app}-{date}.log", "~/Library/Logs/{app}/{app}.log", "~/AppData/Local/{app}/Logs/{date}.log", "~/.cache/{app}/{app}.log.{n}", "/var/log/{app}/{app}.log.{n}.gz", "~/.local/state/{app}/{app}.log", "~/.config/{app}/crashpad/{hex}.dmp"]
+# Kinds of folder never seen in training.
+holdout = ["~/.{app}/diagnostics/{date}.trace","~/.local/share/{app}/{app}-debug.txt"]
+
+[[class]]
+name = "temp"
+paths = ["/tmp/{app}-{hex}", "/tmp/{app}{n}/{hex}.tmp", "/var/tmp/{app}-{hex}", "~/AppData/Local/Temp/{app}-{hex}.tmp", "~/.{app}/tmp/{hex}", "~/.local/share/{app}/temp/{hex}.part", "~/.cache/{app}/tmp/{hex}"]
+# Kinds of folder never seen in training.
+holdout = ["~/.{app}/staging/{hex}.download","/dev/shm/{app}-{hex}"]
+
+[[class]]
+name = "build"
+paths = ["~/code/{app}/node_modules", "~/code/{app}/target", "~/projects/{app}/build", "~/dev/{app}/dist", "~/code/{app}/.gradle", "~/src/{app}/__pycache__", "~/code/{app}/.next/cache", "~/projects/{app}/obj/Debug", "~/code/{app}/.venv", "~/src/{app}/cmake-build-debug"]
+# Kinds of folder never seen in training.
+holdout = ["~/code/{app}/out","~/work/{app}/coverage"]
+
+[[class]]
+name = "download"
+paths = ["~/Downloads/{app}-{n}.{n}.{n}.exe", "~/Downloads/{app}-setup.msi", "~/Downloads/{app}_{n}.{n}_amd64.deb", "~/Downloads/{app}-{n}.AppImage", "~/Downloads/{app}-installer.dmg", "~/Downloads/{app}-{date}.iso", "~/Downloads/{app}-v{n}.tar.gz", "~/Downloads/{app}-{n}.pkg", "~/Downloads/{app}.rpm"]
+# Kinds of folder never seen in training.
+holdout = ["~/Downloads/{app}-portable.zip","~/Downloads/{app}.flatpakref"]
+
+[[class]]
+name = "personal"
+paths = ["~/Documents/{doc}.pdf", "~/Documents/{doc}/{doc}.docx", "~/Documents/{app}/{doc}.odt", "~/Pictures/{date}/IMG_{n}.jpg", "~/Pictures/{doc}.png", "~/Videos/{doc}.mp4", "~/Music/{doc}/{n} {doc}.flac", "~/Desktop/{doc}.txt", "~/Downloads/{doc}.pdf", "~/Downloads/{doc}.jpg", "~/Downloads/{doc}.xlsx", "~/{doc}/{doc}.kdbx", "~/{doc}/{doc}.md", "~/notes/{date}.md", "~/.ssh/id_ed{n}", "~/.gnupg/private-keys-v{n}.d/{hex}.key", "~/.config/{app}/settings.json", "~/.config/{app}/{app}.conf", "~/.local/share/{app}/saves/{doc}.sav", "~/.local/share/{app}/profile.sqlite", "~/Library/Application Support/{app}/{doc}.db", "~/AppData/Roaming/{app}/config.ini", "~/.mozilla/firefox/{hex}.default/logins.json", "~/code/{app}/.git/objects/{hex}", "~/code/{app}/src/{doc}.rs", "~/projects/{app}/{doc}.blend", "~/{app}-vm/disk.qcow{n}", "~/backup/{doc}-{date}.zip", "~/.{app}rc", "~/.local/share/keyrings/login.keyring"]
+# Kinds of folder never seen in training.
+holdout = ["~/Games/{app}/{doc}.save","~/Sync/{doc}/{doc}.pages","~/Recordings/{date}.wav","~/.local/share/{app}/{doc}.wallet","~/Projects/{doc}/{doc}.psd"]
+
+[[class]]
+name = "system"
+paths = ["/usr/bin/{app}", "/usr/lib/{app}/lib{app}.so.{n}", "/usr/share/{app}/data", "/etc/{app}/{app}.conf", "/etc/{doc}", "/boot/vmlinuz-{app}", "/boot/initramfs-{n}.img", "/var/lib/{app}/db", "/opt/{app}/bin/{app}", "C:/Windows/System32/{app}.dll", "C:/Program Files/{app}/{app}.exe", "C:/ProgramData/{app}/data.db", "/System/Library/{app}", "/Library/Application Support/{app}", "/Applications/{app}.app", "/usr/lib/modules/{n}.{n}/{app}.ko", "/lib{n}/ld-{app}.so", "/sbin/{app}", "/srv/{app}/index.html"]
+# Kinds of folder never seen in training.
+holdout = ["/var/spool/{app}/{n}","/etc/systemd/system/{app}.service","C:/Windows/Fonts/{app}.ttf"]

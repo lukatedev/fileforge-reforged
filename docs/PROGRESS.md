@@ -23,3 +23,9 @@ Status: closed. `cargo xtask verify` PASS locally; see CI for Windows and macOS.
 Cleanup catalogs for Linux, Windows and macOS, system actions from a fixed table, privileged helper, startup entries, installed programs, running-app check, quarantine expiry. A09-A13.
 
 Status: closed. `cargo xtask verify` PASS locally; A11 also runs in the `containers` CI job.
+
+## Phase 4: AI
+
+`advisor`: local classifier with `cargo xtask train`, model card, Anthropic and OpenAI-compatible providers, keychain storage, fixed base prompt, three skills. A14-A18.
+
+Status: closed. `cargo xtask verify` PASS locally. Not exercised against a real provider: tests use a local server. On kinds of folder unseen in training the local model is wrong often (see `MODEL_CARD.md`).

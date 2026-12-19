@@ -16,3 +16,11 @@
 - `/tmp`, `/var/tmp` and `C:\Windows\Temp` are cleaned without the helper (normal users can write there), limited to what the person owns or may delete.
 - Administrator actions need a helper installed by the system package; portable builds (AppImage) cannot run them.
 - The app's own actions on system packages cannot be undone and say so.
+
+## Local advisor and external AI
+
+- `cargo deny` also allows CDLA-Permissive-2.0: the bundled root certificate data used by TLS.
+- The local model is softmax regression over 4096 hashed words. No ML dependency; training takes seconds and is reproducible.
+- External answers must parse against a closed schema; one unknown id or field discards the whole answer.
+- Default external model is `claude-opus-5-5` at low effort with server-side fallbacks; both are sent only for that model, so other models do not reject the request.
+- Plain http is accepted only for loopback addresses, and redirects are not followed, so a key cannot be forwarded elsewhere.
