@@ -3,8 +3,9 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use reforged_core::{
-    Journal, Level, Plan, Policy, Request, ScanOptions, Status, apply, fingerprint, mount_points,
-    recover, restore, scan,
+    Action, Detection, Env, Finding, Journal, Level, Os, Plan, Policy, Request, ScanOptions,
+    Status, apply, cleanup_rules, fingerprint, mount_points, programs, recover, restore, scan,
+    startup, system,
 };
 
 #[derive(Parser)]
@@ -24,10 +25,18 @@ enum Command {
     Scan { root: PathBuf },
     /// Say what a path is and whether it may be touched
     Explain { path: PathBuf },
-    /// Write a plan to move items to quarantine; nothing changes yet
+    /// Read-only: what the cleanup catalog finds on this computer
+    Cleanup,
+    /// List what starts with the session
+    Startup,
+    /// List installed programs
+    Programs,
+    /// Write a plan; nothing changes yet. Catalog findings keep their own action
     Plan {
-        #[arg(required = true)]
         paths: Vec<PathBuf>,
+        /// A system action listed by `cleanup`
+        #[arg(long = "action")]
+        actions: Vec<String>,
         #[arg(long)]
         out: PathBuf,
     },
@@ -63,12 +72,55 @@ fn data_dir() -> Result<PathBuf> {
     Ok(base.join("fileforge-reforged"))
 }
 
+fn findings(env: &Env, policy: &Policy, mounts: &[PathBuf]) -> Vec<Finding> {
+    let os = Os::current();
+    let installed = programs::installed_names(os, env, &system::RealHost);
+    let detection = Detection {
+        env,
+        policy,
+        mounts,
+        installed: &installed,
+    };
+    detection.run(&cleanup_rules(os))
+}
+
 fn run(command: Command) -> Result<bool> {
     let home = dirs::home_dir().ok_or("no home folder")?;
     let journal = Journal::open(&data_dir()?)?;
     let policy = Policy::new(&home, std::slice::from_ref(&journal.dir().to_path_buf()));
     let mounts = mount_points();
+    let env = Env::system(&home);
+    let os = Os::current();
     match command {
+        Command::Cleanup => {
+            for f in findings(&env, &policy, &mounts) {
+                let note = f
+                    .blocked_by
+                    .map(|a| format!("  (close {a})"))
+                    .unwrap_or_default();
+                println!(
+                    "{:>14}  {:<9?}  {}  {}{note}",
+                    f.size,
+                    f.level,
+                    f.rule,
+                    shown(&f.path)
+                );
+            }
+            for command in system::available(os, &system::RealHost) {
+                println!("action  {}  {}", command.id, command.targets.join(" "));
+            }
+        }
+        Command::Startup => {
+            for entry in startup::file_entries(&env, os) {
+                let state = if entry.enabled { "on " } else { "off" };
+                println!("{state}  {}", shown(Path::new(&entry.id)));
+            }
+        }
+        Command::Programs => {
+            for program in programs::installed(os, &env, &system::RealHost)? {
+                println!("{}  {}", program.name, program.version);
+            }
+        }
         Command::Scan { root } => {
             let root = std::path::absolute(root)?;
             let options = ScanOptions {
@@ -96,7 +148,7 @@ fn run(command: Command) -> Result<bool> {
             match policy.protection(&path) {
                 Some(reason) => println!("{:?}: {reason}", Level::Protected),
                 None => {
-                    let print = fingerprint(&path, &policy, &mounts)?;
+                    let print = fingerprint(&path, &policy, &mounts, false)?;
                     println!(
                         "{:?}: not in the catalog, your call. {} bytes, {} entries. Can be restored from quarantine.",
                         Level::Review,
@@ -106,15 +158,50 @@ fn run(command: Command) -> Result<bool> {
                 }
             }
         }
-        Command::Plan { paths, out } => {
+        Command::Plan {
+            paths,
+            actions,
+            out,
+        } => {
+            let known = match paths.is_empty() {
+                true => Vec::new(),
+                false => findings(&env, &policy, &mounts),
+            };
             let requests = paths
                 .into_iter()
-                .map(|path| std::path::absolute(path).map(Request::quarantine))
+                .map(|path| {
+                    let path = std::path::absolute(path)?;
+                    let finding = known.iter().find(|f| f.path == path);
+                    Ok(finding
+                        .and_then(Finding::request)
+                        .unwrap_or_else(|| Request::quarantine(path)))
+                })
                 .collect::<std::io::Result<_>>()?;
-            let plan = Plan::build(requests, &policy, &mounts)?;
+            let mut commands = system::available(os, &system::RealHost);
+            commands.retain(|c| actions.contains(&c.id));
+            if commands.len() != actions.len() {
+                return Err("an action is not available on this system".into());
+            }
+            let plan = Plan::build(requests, &policy, &mounts)?.with_commands(commands);
             std::fs::write(&out, serde_json::to_vec_pretty(&plan)?)?;
             for item in plan.items() {
-                println!("quarantine  {}", shown(&item.path));
+                let verb = match item.action {
+                    Action::Delete => "delete (not recoverable, rebuilt on demand)",
+                    _ => "quarantine",
+                };
+                println!("{verb}  {}", shown(&item.path));
+            }
+            for command in plan.commands() {
+                let admin = if command.privileged {
+                    ", asks for administrator"
+                } else {
+                    ""
+                };
+                println!(
+                    "run {} (cannot be undone{admin})  {}",
+                    command.id,
+                    command.targets.join(" ")
+                );
             }
             println!("Freed: {} bytes", plan.freed_bytes());
             println!("Held in quarantine: {} bytes", plan.quarantined_bytes());
@@ -123,7 +210,9 @@ fn run(command: Command) -> Result<bool> {
         Command::Apply { plan, confirm } => {
             let plan: Plan = serde_json::from_slice(&std::fs::read(plan)?)?;
             recover(&journal)?;
-            let report = apply(&plan, &confirm, &policy, &mounts, &journal)?;
+            let mut report = apply(&plan, &confirm, &policy, &mounts, &journal)?;
+            let commands = system::run_commands(&plan, &confirm, os, &system::RealHost, &journal)?;
+            report.outcomes.extend(commands.outcomes);
             for outcome in &report.outcomes {
                 let status = match &outcome.status {
                     Status::Done => "done".into(),

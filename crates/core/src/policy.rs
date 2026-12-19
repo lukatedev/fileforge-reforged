@@ -1,4 +1,5 @@
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
@@ -104,8 +105,21 @@ fn within(path: &str, dir: &str) -> bool {
         .is_some_and(|rest| rest.is_empty() || rest.starts_with('/') || dir.ends_with('/'))
 }
 
-#[derive(Clone, Debug)]
+type Processes = Arc<dyn Fn() -> Vec<String> + Send + Sync>;
+
+fn running_processes() -> Vec<String> {
+    let mut system = sysinfo::System::new();
+    system.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+    system
+        .processes()
+        .values()
+        .map(|p| p.name().to_string_lossy().into_owned())
+        .collect()
+}
+
+#[derive(Clone)]
 pub struct Policy {
+    processes: Processes,
     home: String,
     exclusions: Vec<String>,
 }
@@ -115,13 +129,42 @@ impl Policy {
     pub fn new(home: &Path, exclusions: &[PathBuf]) -> Self {
         let real = |p: &Path| normalize(&std::fs::canonicalize(p).unwrap_or_else(|_| p.into()));
         Self {
+            processes: Arc::new(running_processes),
             home: real(home),
             exclusions: exclusions.iter().map(|p| real(p)).collect(),
         }
     }
 
+    /// Replaces the process list, for tests.
+    pub fn with_processes(
+        mut self,
+        list: impl Fn() -> Vec<String> + Send + Sync + 'static,
+    ) -> Self {
+        self.processes = Arc::new(list);
+        self
+    }
+
+    /// The first of `apps` that is running now.
+    pub fn open_app(&self, apps: &[String]) -> Option<String> {
+        if apps.is_empty() {
+            return None;
+        }
+        let running: Vec<String> = (self.processes)()
+            .iter()
+            .map(|p| p.to_lowercase().trim_end_matches(".exe").to_string())
+            .collect();
+        apps.iter()
+            .find(|a| running.contains(&a.to_lowercase()))
+            .cloned()
+    }
+
     /// Why this path may never be changed, if it may not.
     pub fn protection(&self, path: &Path) -> Option<&'static str> {
+        self.protection_of(path, false)
+    }
+
+    /// `cache` lets a catalog rule remove the databases an application rebuilds on its own.
+    pub(crate) fn protection_of(&self, path: &Path, cache: bool) -> Option<&'static str> {
         if !path.is_absolute() {
             return Some("relative path");
         }
@@ -160,7 +203,7 @@ impl Policy {
         }
         if name
             .rsplit_once('.')
-            .is_some_and(|(_, e)| PROTECTED_EXTENSIONS.contains(&e))
+            .is_some_and(|(_, e)| PROTECTED_EXTENSIONS.contains(&e) && !(cache && e == "db"))
         {
             return Some("keys, database or virtual machine");
         }

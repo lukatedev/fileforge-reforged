@@ -1,0 +1,127 @@
+[pacman-cache.en]
+title = "pacman package cache"
+explain = "Removes cached packages that are no longer installed. They cannot be reinstalled offline afterwards."
+
+[pacman-cache.es]
+title = "Caché de paquetes de pacman"
+explain = "Quita los paquetes en caché que ya no están instalados. Después no se pueden reinstalar sin conexión."
+
+[pacman-orphans.en]
+title = "Orphan packages (pacman)"
+explain = "Packages installed as dependencies that nothing needs now. Cannot be undone; reinstall them if needed."
+
+[pacman-orphans.es]
+title = "Paquetes huérfanos (pacman)"
+explain = "Paquetes instalados como dependencia que ya nada necesita. No tiene vuelta atrás; reinstálalos si hacen falta."
+
+[apt-cache.en]
+title = "APT package cache"
+explain = "Removes downloaded package files."
+
+[apt-cache.es]
+title = "Caché de paquetes de APT"
+explain = "Quita los archivos de paquetes descargados."
+
+[apt-orphans.en]
+title = "Unused packages (APT)"
+explain = "Packages installed as dependencies that nothing needs now. Cannot be undone."
+
+[apt-orphans.es]
+title = "Paquetes sin uso (APT)"
+explain = "Paquetes instalados como dependencia que ya nada necesita. No tiene vuelta atrás."
+
+[dnf-cache.en]
+title = "DNF package cache"
+explain = "Removes downloaded package files."
+
+[dnf-cache.es]
+title = "Caché de paquetes de DNF"
+explain = "Quita los archivos de paquetes descargados."
+
+[dnf-orphans.en]
+title = "Unused packages (DNF)"
+explain = "Packages installed as dependencies that nothing needs now. Cannot be undone."
+
+[dnf-orphans.es]
+title = "Paquetes sin uso (DNF)"
+explain = "Paquetes instalados como dependencia que ya nada necesita. No tiene vuelta atrás."
+
+[flatpak-unused.en]
+title = "Unused Flatpak runtimes"
+explain = "Runtimes no installed application uses. Downloaded again if an application needs them."
+
+[flatpak-unused.es]
+title = "Runtimes de Flatpak sin uso"
+explain = "Runtimes que ninguna aplicación instalada usa. Se descargan otra vez si hacen falta."
+
+[snap-revisions.en]
+title = "Old Snap revisions"
+explain = "Disabled previous versions of snaps. You can no longer revert to them."
+
+[snap-revisions.es]
+title = "Revisiones antiguas de Snap"
+explain = "Versiones anteriores desactivadas. Ya no podrás volver a ellas."
+
+[journal.en]
+title = "System journal older than two weeks"
+explain = "Old system log entries. Cannot be undone."
+
+[journal.es]
+title = "Journal del sistema de más de dos semanas"
+explain = "Entradas antiguas del registro del sistema. No tiene vuelta atrás."
+
+[coredumps.en]
+title = "Old core dumps"
+explain = "Memory dumps of crashed programs older than two weeks. Cannot be undone."
+
+[coredumps.es]
+title = "Coredumps antiguos"
+explain = "Volcados de memoria de programas que fallaron hace más de dos semanas. No tiene vuelta atrás."
+
+[windows-update-cache.en]
+title = "Windows Update downloads"
+explain = "Installers of updates already applied."
+
+[windows-update-cache.es]
+title = "Descargas de Windows Update"
+explain = "Instaladores de actualizaciones ya aplicadas."
+
+[component-store.en]
+title = "Windows component store"
+explain = "Superseded components, removed by DISM. Updates installed before can no longer be uninstalled."
+
+[component-store.es]
+title = "Almacén de componentes de Windows"
+explain = "Componentes sustituidos, quitados por DISM. Ya no podrás desinstalar actualizaciones anteriores."
+
+[recycle-bin.en]
+title = "Recycle Bin"
+explain = "Permanently empties the Recycle Bin. Cannot be undone."
+
+[recycle-bin.es]
+title = "Papelera de reciclaje"
+explain = "Vacía definitivamente la papelera. No tiene vuelta atrás."
+
+[brew-cleanup.en]
+title = "Old Homebrew versions"
+explain = "Previous versions and old downloads. Cannot be undone."
+
+[brew-cleanup.es]
+title = "Versiones antiguas de Homebrew"
+explain = "Versiones anteriores y descargas viejas. No tiene vuelta atrás."
+
+[brew-autoremove.en]
+title = "Unused Homebrew dependencies"
+explain = "Formulae installed as dependencies that nothing needs now."
+
+[brew-autoremove.es]
+title = "Dependencias de Homebrew sin uso"
+explain = "Fórmulas instaladas como dependencia que ya nada necesita."
+
+[docker-prune.en]
+title = "Unused Docker data"
+explain = "Stopped containers, unused networks and dangling images. Cannot be undone."
+
+[docker-prune.es]
+title = "Datos de Docker sin uso"
+explain = "Contenedores parados, redes sin uso e imágenes huérfanas. No tiene vuelta atrás."

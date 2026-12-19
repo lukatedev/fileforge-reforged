@@ -11,3 +11,8 @@
 - The watcher never replaces files: the overwrite setting becomes rename there.
 - One extension catalog (`catalog/extensions.toml`), 24 categories, 506 extensions, generated once from the old data without duplicates.
 - Boost Software License 1.0 is allowed (GPL compatible).
+- Browser history, cookies and sessions are separate unchecked findings where they are plain files. Firefox history (`places.sqlite`, which also holds bookmarks) and Firefox cookies are databases and stay blocked.
+- Only the Windows thumbnail cache rule may remove `.db` files.
+- `/tmp`, `/var/tmp` and `C:\Windows\Temp` are cleaned without the helper (normal users can write there), limited to what the person owns or may delete.
+- Administrator actions need a helper installed by the system package; portable builds (AppImage) cannot run them.
+- The app's own actions on system packages cannot be undone and say so.

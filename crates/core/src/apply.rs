@@ -109,7 +109,7 @@ pub fn apply_with(
             match item.action {
                 Action::Delete => report.freed += item.fingerprint.size,
                 Action::Quarantine => report.quarantined += item.fingerprint.size,
-                Action::Move | Action::Copy => {}
+                Action::Move | Action::Copy | Action::Command => {}
             }
         }
         report.outcomes.push(Outcome {
@@ -123,13 +123,16 @@ pub fn apply_with(
 
 /// Everything verified at planning time is verified again.
 fn check(item: &Item, policy: &Policy, mounts: &[PathBuf]) -> std::result::Result<(), String> {
-    if let Some(reason) = policy.protection(&item.path) {
+    if let Some(app) = policy.open_app(&item.apps) {
+        return Err(format!("close {app} first"));
+    }
+    if let Some(reason) = policy.protection_of(&item.path, item.databases) {
         return Err(format!("protected: {reason}"));
     }
     if real_path(&item.path).map_err(|e| e.to_string())? != item.path {
         return Err("a parent folder was replaced by a link".into());
     }
-    let now = fingerprint(&item.path, policy, mounts).map_err(|e| e.to_string())?;
+    let now = fingerprint(&item.path, policy, mounts, item.databases).map_err(|e| e.to_string())?;
     if now != item.fingerprint {
         return Err("changed since the plan was made".into());
     }
@@ -152,7 +155,7 @@ fn check(item: &Item, policy: &Policy, mounts: &[PathBuf]) -> std::result::Resul
 fn act(item: &Item, id: i64, journal: &Journal, hook: &mut Hook) -> Result<io::Result<()>> {
     let path = &item.path;
     let stored = match item.action {
-        Action::Delete => None,
+        Action::Delete | Action::Command => None,
         Action::Move | Action::Copy => item.destination.clone(),
         Action::Quarantine => match vault_slot(journal, item, id) {
             Ok(slot) => {
@@ -352,6 +355,51 @@ pub fn restore_with(
     Ok(target)
 }
 
+/// Quarantined items past their 30 days. Nothing is removed without `purge`.
+pub fn expired(journal: &Journal, now: std::time::SystemTime) -> Result<Vec<Entry>> {
+    let now = now
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let mut entries = journal.entries()?;
+    entries.retain(|e| {
+        e.action == Action::Quarantine
+            && e.state == State::Done
+            && now.saturating_sub(e.created) >= 30 * 86_400
+    });
+    Ok(entries)
+}
+
+/// Deletes quarantined items for good, only the ones the person confirmed by id.
+pub fn purge(journal: &Journal, ids: &[i64]) -> Result<u64> {
+    let mut freed = 0;
+    for &id in ids {
+        let entry = journal.get(id)?.filter(|e| e.state == State::Done);
+        let Some(Entry {
+            action: Action::Quarantine,
+            stored: Some(stored),
+            size,
+            ..
+        }) = entry
+        else {
+            return Err(Error::Unsupported(
+                PathBuf::from(id.to_string()),
+                "not in quarantine",
+            ));
+        };
+        let io = |e| Error::Io(stored.clone(), e);
+        match fs::symlink_metadata(&stored).map_err(io)?.is_dir() {
+            true => fs::remove_dir_all(&stored).map_err(io)?,
+            false => fs::remove_file(&stored).map_err(io)?,
+        }
+        journal.set_state(id, State::Purged, None)?;
+        if let Some(slot) = stored.parent() {
+            let _ = fs::remove_dir(slot);
+        }
+        freed += size;
+    }
+    Ok(freed)
+}
+
 /// Settles what an interruption left half done, by looking at the disk. Never loses data.
 pub fn recover(journal: &Journal) -> Result<Vec<Entry>> {
     let mut settled = Vec::new();
@@ -364,6 +412,8 @@ pub fn recover(journal: &Journal) -> Result<Vec<Entry>> {
             State::Pending => {
                 let done = match (entry.action, stored) {
                     (Action::Delete, _) => !exists(source),
+                    // Whether a command finished cannot be seen from the disk.
+                    (Action::Command, _) => false,
                     (Action::Copy, Some(to)) => {
                         let _ = fs::remove_file(partial(to));
                         same_content(source, to).unwrap_or(false)

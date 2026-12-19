@@ -42,11 +42,12 @@ impl State {
     }
 }
 
-const ACTIONS: [(Action, &str); 4] = [
+const ACTIONS: [(Action, &str); 5] = [
     (Action::Delete, "delete"),
     (Action::Quarantine, "quarantine"),
     (Action::Move, "move"),
     (Action::Copy, "copy"),
+    (Action::Command, "command"),
 ];
 
 pub(crate) fn action_name(action: Action) -> &'static str {
@@ -131,6 +132,17 @@ impl Journal {
                 item.fingerprint.size as i64,
                 created as i64
             ],
+        )?;
+        Ok(self.db.last_insert_rowid())
+    }
+
+    pub(crate) fn begin_command(&self, plan: &str, id: &str) -> Result<i64> {
+        let created = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        self.db.execute(
+            "INSERT INTO entry (plan, action, source, size, state, created) VALUES (?1, 'command', ?2, 0, 'pending', ?3)",
+            params![plan, id, created as i64],
         )?;
         Ok(self.db.last_insert_rowid())
     }

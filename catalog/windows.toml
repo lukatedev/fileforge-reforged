@@ -1,0 +1,358 @@
+# Cleanup rules. Order matters: a path belongs to the first rule that matches.
+
+[[rule]]
+id = "windows-user-temp"
+area = "temp"
+level = "safe"
+paths = ["{temp}/*"]
+example = "{temp}/setup-1/a.tmp"
+counter = "{local}/Programs/a"
+older_than_days = 7
+
+[rule.en]
+title = "Old temporary files"
+explain = "Files programs left in the temporary folder and have not modified in a week."
+regenerate = "Programs create new ones when they need them."
+
+[rule.es]
+title = "Temporales antiguos"
+explain = "Archivos que los programas dejaron en la carpeta temporal y llevan una semana sin modificarse."
+regenerate = "Los programas crean otros cuando los necesitan."
+
+[[rule]]
+id = "windows-system-temp"
+area = "temp"
+level = "safe"
+paths = ["{windir}/Temp/*"]
+example = "{windir}/Temp/a.log"
+counter = "{windir}/System32/a"
+older_than_days = 7
+
+[rule.en]
+title = "Old temporary files"
+explain = "Files programs left in the temporary folder and have not modified in a week."
+regenerate = "Programs create new ones when they need them."
+
+[rule.es]
+title = "Temporales antiguos"
+explain = "Archivos que los programas dejaron en la carpeta temporal y llevan una semana sin modificarse."
+regenerate = "Los programas crean otros cuando los necesitan."
+
+[[rule]]
+id = "windows-thumbnails"
+area = "user-cache"
+level = "safe"
+paths = ["{local}/Microsoft/Windows/Explorer/thumbcache_*.db"]
+example = "{local}/Microsoft/Windows/Explorer/thumbcache_96.db"
+counter = "{local}/Microsoft/Windows/Explorer/iconcache_96.db"
+databases = true
+
+[rule.en]
+title = "Thumbnails"
+explain = "Previews made by File Explorer."
+regenerate = "Made again when you open the folders."
+
+[rule.es]
+title = "Miniaturas"
+explain = "Vistas previas creadas por el Explorador."
+regenerate = "Se crean de nuevo al abrir las carpetas."
+
+[[rule]]
+id = "windows-directx-shaders"
+area = "user-cache"
+level = "safe"
+paths = ["{local}/D3DSCache"]
+example = "{local}/D3DSCache/a/x"
+counter = "{local}/D3D/a"
+
+[rule.en]
+title = "DirectX shader cache"
+explain = "Compiled shaders of DirectX."
+regenerate = "Compiled again by the games that use them."
+
+[rule.es]
+title = "Caché de shaders de DirectX"
+explain = "Shaders compilados de DirectX."
+regenerate = "Los juegos los compilan otra vez."
+
+[[rule]]
+id = "windows-firefox-cache"
+area = "browser"
+level = "safe"
+paths = ["{local}/Mozilla/Firefox/Profiles/*/cache2"]
+apps = ["firefox"]
+example = "{local}/Mozilla/Firefox/Profiles/a.default/cache2/x"
+counter = "{roaming}/Mozilla/Firefox/Profiles/a.default/prefs.js"
+
+[rule.en]
+title = "Firefox cache"
+explain = "Copies of pages and images that Firefox saved to load sites faster."
+regenerate = "Firefox downloads them again as you browse."
+
+[rule.es]
+title = "Caché de Firefox"
+explain = "Copias de páginas e imágenes que Firefox guardó para cargar antes."
+regenerate = "Firefox las vuelve a descargar al navegar."
+
+[[rule]]
+id = "windows-chrome-cache"
+area = "browser"
+level = "safe"
+paths = ["{local}/Google/Chrome/User Data/*/Cache"]
+apps = ["chrome"]
+example = "{local}/Google/Chrome/User Data/Default/Cache/x"
+counter = "{local}/Google/Chrome/User Data/Default/Preferences"
+
+[rule.en]
+title = "Google Chrome cache"
+explain = "Copies of pages and images that Google Chrome saved to load sites faster."
+regenerate = "Google Chrome downloads them again as you browse."
+
+[rule.es]
+title = "Caché de Google Chrome"
+explain = "Copias de páginas e imágenes que Google Chrome guardó para cargar antes."
+regenerate = "Google Chrome las vuelve a descargar al navegar."
+
+[[rule]]
+id = "windows-edge-cache"
+area = "browser"
+level = "safe"
+paths = ["{local}/Microsoft/Edge/User Data/*/Cache"]
+apps = ["msedge"]
+example = "{local}/Microsoft/Edge/User Data/Default/Cache/x"
+counter = "{local}/Microsoft/Edge/User Data/Default/Bookmarks"
+
+[rule.en]
+title = "Microsoft Edge cache"
+explain = "Copies of pages and images that Microsoft Edge saved to load sites faster."
+regenerate = "Microsoft Edge downloads them again as you browse."
+
+[rule.es]
+title = "Caché de Microsoft Edge"
+explain = "Copias de páginas e imágenes que Microsoft Edge guardó para cargar antes."
+regenerate = "Microsoft Edge las vuelve a descargar al navegar."
+
+[[rule]]
+id = "windows-brave-cache"
+area = "browser"
+level = "safe"
+paths = ["{local}/BraveSoftware/Brave-Browser/User Data/*/Cache"]
+apps = ["brave"]
+example = "{local}/BraveSoftware/Brave-Browser/User Data/Default/Cache/x"
+counter = "{local}/BraveSoftware/Brave-Browser/User Data/Default/Bookmarks"
+
+[rule.en]
+title = "Brave cache"
+explain = "Copies of pages and images that Brave saved to load sites faster."
+regenerate = "Brave downloads them again as you browse."
+
+[rule.es]
+title = "Caché de Brave"
+explain = "Copias de páginas e imágenes que Brave guardó para cargar antes."
+regenerate = "Brave las vuelve a descargar al navegar."
+
+[[rule]]
+id = "windows-chromium-history"
+area = "browser"
+level = "review"
+paths = ["{local}/Google/Chrome/User Data/*/History","{local}/Microsoft/Edge/User Data/*/History"]
+apps = ["chrome","msedge"]
+example = "{local}/Google/Chrome/User Data/Default/History"
+counter = "{local}/Google/Chrome/User Data/Default/Bookmarks"
+
+[rule.en]
+title = "Browsing history"
+explain = "Pages you visited in Chrome or Edge."
+regenerate = "Not recreated."
+
+[rule.es]
+title = "Historial de navegación"
+explain = "Páginas que visitaste en Chrome o Edge."
+regenerate = "No se recrea."
+
+[[rule]]
+id = "windows-error-reports"
+area = "logs"
+level = "safe"
+paths = ["{local}/Microsoft/Windows/WER/ReportArchive"]
+example = "{local}/Microsoft/Windows/WER/ReportArchive/a/r.wer"
+counter = "{local}/Microsoft/Windows/WER/Temp/a"
+
+[rule.en]
+title = "Error reports"
+explain = "Archived reports of past crashes."
+regenerate = "Not recreated; only useful to diagnose those crashes."
+
+[rule.es]
+title = "Informes de error"
+explain = "Informes archivados de fallos pasados."
+regenerate = "No se recrean; solo sirven para diagnosticar esos fallos."
+
+[[rule]]
+id = "windows-crash-dumps"
+area = "logs"
+level = "safe"
+paths = ["{local}/CrashDumps"]
+example = "{local}/CrashDumps/app.dmp"
+counter = "{local}/Crash/app.dmp"
+
+[rule.en]
+title = "Crash dumps"
+explain = "Memory dumps of applications that crashed."
+regenerate = "Not recreated; only useful to diagnose those crashes."
+
+[rule.es]
+title = "Volcados de fallos"
+explain = "Volcados de memoria de aplicaciones que fallaron."
+regenerate = "No se recrean; solo sirven para diagnosticar esos fallos."
+
+[[rule]]
+id = "windows-npm"
+area = "developer"
+level = "safe"
+paths = ["{local}/npm-cache/_cacache"]
+example = "{local}/npm-cache/_cacache/a"
+counter = "{roaming}/npm/tool"
+
+[rule.en]
+title = "npm download cache"
+explain = "Packages npm already downloaded."
+regenerate = "npm downloads them again when needed."
+
+[rule.es]
+title = "Caché de descargas de npm"
+explain = "Paquetes que npm ya descargó."
+regenerate = "npm los vuelve a descargar cuando haga falta."
+
+[[rule]]
+id = "windows-pip"
+area = "developer"
+level = "safe"
+paths = ["{local}/pip/Cache"]
+example = "{local}/pip/Cache/a"
+counter = "{roaming}/pip/pip.ini"
+
+[rule.en]
+title = "pip download cache"
+explain = "Packages pip already downloaded."
+regenerate = "pip downloads them again when needed."
+
+[rule.es]
+title = "Caché de descargas de pip"
+explain = "Paquetes que pip ya descargó."
+regenerate = "pip los vuelve a descargar cuando haga falta."
+
+[[rule]]
+id = "windows-cargo"
+area = "developer"
+level = "safe"
+paths = ["~/.cargo/registry/cache"]
+example = "~/.cargo/registry/cache/a/x.crate"
+counter = "~/.cargo/bin/tool"
+
+[rule.en]
+title = "Cargo download cache"
+explain = "Packages Cargo already downloaded."
+regenerate = "Cargo downloads them again when needed."
+
+[rule.es]
+title = "Caché de descargas de Cargo"
+explain = "Paquetes que Cargo ya descargó."
+regenerate = "Cargo los vuelve a descargar cuando haga falta."
+
+[[rule]]
+id = "windows-gradle"
+area = "developer"
+level = "safe"
+paths = ["~/.gradle/caches"]
+apps = ["java"]
+example = "~/.gradle/caches/a"
+counter = "~/.gradle/gradle.properties"
+
+[rule.en]
+title = "Gradle download cache"
+explain = "Packages Gradle already downloaded."
+regenerate = "Gradle downloads them again when needed."
+
+[rule.es]
+title = "Caché de descargas de Gradle"
+explain = "Paquetes que Gradle ya descargó."
+regenerate = "Gradle los vuelve a descargar cuando haga falta."
+
+[[rule]]
+id = "windows-node-modules"
+area = "developer"
+level = "review"
+under = ["~"]
+find = "node_modules"
+marker = "package.json"
+example = "~/code/app/node_modules/lib/index.js"
+counter = "~/code/notes/node_modules/lib/index.js"
+
+[rule.en]
+title = "node_modules of a project"
+explain = "Dependencies installed for a JavaScript project."
+regenerate = "Run the package manager install again. It needs a connection."
+
+[rule.es]
+title = "node_modules de un proyecto"
+explain = "Dependencias instaladas de un proyecto JavaScript."
+regenerate = "Vuelve a instalar con el gestor de paquetes. Necesita conexión."
+
+[[rule]]
+id = "windows-rust-target"
+area = "developer"
+level = "review"
+under = ["~"]
+find = "target"
+marker = "Cargo.toml"
+example = "~/code/tool/target/debug/tool"
+counter = "~/code/photos/target/a.jpg"
+
+[rule.en]
+title = "Rust build folder"
+explain = "Compiled output of a Rust project."
+regenerate = "Build the project again."
+
+[rule.es]
+title = "Carpeta de compilación de Rust"
+explain = "Resultado compilado de un proyecto Rust."
+regenerate = "Vuelve a compilar el proyecto."
+
+[[rule]]
+id = "windows-orphan-data"
+area = "residue"
+level = "review"
+paths = ["{roaming}/*"]
+kind = "orphan"
+example = "{roaming}/oldapp/conf"
+counter = "{roaming}/bash/conf"
+older_than_days = 180
+
+[rule.en]
+title = "Data of an application that is not installed"
+explain = "No installed program matches this name and it has not changed in six months."
+regenerate = "Not recreated. Settings in it are lost."
+
+[rule.es]
+title = "Datos de una aplicación no instalada"
+explain = "Ningún programa instalado coincide con este nombre y lleva seis meses sin cambios."
+regenerate = "No se recrea. Se pierden sus ajustes."
+
+[[rule]]
+id = "windows-other-cache"
+area = "user-cache"
+level = "review"
+paths = ["{local}/*/Cache"]
+example = "{local}/SomeApp/Cache/a"
+counter = "{local}/SomeApp/Data/a"
+
+[rule.en]
+title = "Cache of an application"
+explain = "A folder in the cache location that no specific rule covers."
+regenerate = "Usually rebuilt by its application. Check which one it is."
+
+[rule.es]
+title = "Caché de una aplicación"
+explain = "Carpeta del lugar de cachés que ninguna regla concreta cubre."
+regenerate = "Normalmente la aplicación la reconstruye. Comprueba cuál es."

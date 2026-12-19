@@ -64,6 +64,8 @@ pub fn requests(items: &[(&Path, Action)]) -> Vec<Request> {
             },
             destination: None,
             keeper: None,
+            apps: Vec::new(),
+            databases: false,
         })
         .collect()
 }

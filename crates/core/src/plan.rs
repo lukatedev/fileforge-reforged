@@ -14,6 +14,8 @@ pub enum Action {
     Quarantine,
     Move,
     Copy,
+    /// Only in the journal; commands are planned apart from paths.
+    Command,
 }
 
 /// What must still be true when the action runs.
@@ -37,6 +39,19 @@ pub struct Item {
     pub destination: Option<PathBuf>,
     /// The identical file that stays, for duplicates.
     pub keeper: Option<PathBuf>,
+    /// Applications that must be closed.
+    pub apps: Vec<String>,
+    /// A rule vouches that the databases inside are rebuilt by their application.
+    pub databases: bool,
+}
+
+/// A package manager or system action, named by an id from a fixed table.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlannedCommand {
+    pub id: String,
+    /// What it will remove, as previewed.
+    pub targets: Vec<String>,
+    pub privileged: bool,
 }
 
 pub struct Request {
@@ -46,6 +61,8 @@ pub struct Request {
     pub level: Level,
     pub destination: Option<PathBuf>,
     pub keeper: Option<PathBuf>,
+    pub apps: Vec<String>,
+    pub databases: bool,
 }
 
 impl Request {
@@ -56,6 +73,8 @@ impl Request {
             level,
             destination: None,
             keeper: None,
+            apps: Vec::new(),
+            databases: false,
         }
     }
 
@@ -85,6 +104,8 @@ impl Request {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Plan {
     items: Vec<Item>,
+    #[serde(default)]
+    commands: Vec<PlannedCommand>,
     hash: String,
 }
 
@@ -132,13 +153,21 @@ fn real_destination(path: &Path) -> Result<PathBuf> {
 }
 
 /// Walks a target and refuses it if anything inside is protected, mounted or elsewhere.
-pub fn fingerprint(path: &Path, policy: &Policy, mounts: &[PathBuf]) -> Result<Fingerprint> {
+pub fn fingerprint(
+    path: &Path,
+    policy: &Policy,
+    mounts: &[PathBuf],
+    databases: bool,
+) -> Result<Fingerprint> {
     let io = |p: &Path, e| Error::Io(p.into(), e);
     let meta = std::fs::symlink_metadata(path).map_err(|e| io(path, e))?;
-    if is_link(&meta) {
+    // A broken link leads nowhere, so it can be removed as the file it is.
+    let dangling = meta.is_symlink()
+        && std::fs::metadata(path).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
+    if is_link(&meta) && !dangling {
         return Err(Error::Unsupported(path.into(), "link"));
     }
-    if !meta.is_dir() && !meta.is_file() {
+    if !dangling && !meta.is_dir() && !meta.is_file() {
         return Err(Error::Unsupported(path.into(), "special file"));
     }
     let mut print = Fingerprint {
@@ -162,7 +191,7 @@ pub fn fingerprint(path: &Path, policy: &Policy, mounts: &[PathBuf]) -> Result<F
         for entry in std::fs::read_dir(&dir).map_err(|e| io(&dir, e))? {
             let child = entry.map_err(|e| io(&dir, e))?.path();
             let meta = std::fs::symlink_metadata(&child).map_err(|e| io(&child, e))?;
-            if let Some(reason) = policy.protection(&child) {
+            if let Some(reason) = policy.protection_of(&child, databases) {
                 return Err(Error::Protected(child, reason));
             }
             print.entries += 1;
@@ -190,14 +219,14 @@ impl Plan {
         let mut sources: BTreeSet<PathBuf> = BTreeSet::new();
         for request in requests {
             // Checked as written first, so "..", case and Unicode tricks fail before any I/O.
-            if let Some(reason) = policy.protection(&request.path) {
+            if let Some(reason) = policy.protection_of(&request.path, request.databases) {
                 return Err(Error::Protected(request.path, reason));
             }
             let path = real_path(&request.path)?;
             if path.to_str().is_none() {
                 return Err(Error::Unsupported(path, "name is not valid Unicode"));
             }
-            if let Some(reason) = policy.protection(&path) {
+            if let Some(reason) = policy.protection_of(&path, request.databases) {
                 return Err(Error::Protected(path, reason));
             }
             let level = request.level;
@@ -212,7 +241,10 @@ impl Plan {
             if below || path.ancestors().any(|a| sources.contains(a)) {
                 return Err(Error::Unsupported(path, "overlaps another item"));
             }
-            let fingerprint = fingerprint(&path, policy, mounts)?;
+            if let Some(app) = policy.open_app(&request.apps) {
+                return Err(Error::AppOpen(app));
+            }
+            let fingerprint = fingerprint(&path, policy, mounts, request.databases)?;
             let empty_dir = fingerprint.is_dir && fingerprint.entries == 0;
             let action = request.action;
             if action == Action::Delete && level != Level::Safe && !empty_dir {
@@ -249,19 +281,36 @@ impl Plan {
                 fingerprint,
                 destination,
                 keeper,
+                apps: request.apps,
+                databases: request.databases,
             });
         }
-        let hash = Self::digest(&items);
-        Ok(Self { items, hash })
+        let hash = Self::digest(&items, &[]);
+        Ok(Self {
+            items,
+            commands: Vec::new(),
+            hash,
+        })
     }
 
-    fn digest(items: &[Item]) -> String {
-        let bytes = serde_json::to_vec(items).expect("plan items are serializable");
+    /// The same plan plus system actions; it gets a new hash to confirm.
+    pub fn with_commands(mut self, commands: Vec<PlannedCommand>) -> Self {
+        self.commands = commands;
+        self.hash = Self::digest(&self.items, &self.commands);
+        self
+    }
+
+    pub fn commands(&self) -> &[PlannedCommand] {
+        &self.commands
+    }
+
+    fn digest(items: &[Item], commands: &[PlannedCommand]) -> String {
+        let bytes = serde_json::to_vec(&(items, commands)).expect("plan items are serializable");
         blake3::hash(&bytes).to_hex().to_string()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.items.is_empty()
+        self.items.is_empty() && self.commands.is_empty()
     }
 
     pub fn items(&self) -> &[Item] {
@@ -274,7 +323,7 @@ impl Plan {
 
     /// The person confirmed exactly these items.
     pub(crate) fn confirmed_by(&self, hash: &str) -> bool {
-        hash == self.hash && Self::digest(&self.items) == self.hash
+        hash == self.hash && Self::digest(&self.items, &self.commands) == self.hash
     }
 
     pub fn freed_bytes(&self) -> u64 {

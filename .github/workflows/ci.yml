@@ -24,3 +24,24 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo install cargo-deny --locked
       - run: cargo xtask verify
+  containers:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: archlinux:latest
+            setup: pacman -Syu --noconfirm gcc rustup && pacman -S --noconfirm --asdeps tree
+          - image: debian:stable
+            setup: apt-get update && apt-get install -y gcc curl tree && apt-mark auto tree && curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
+          - image: fedora:latest
+            setup: dnf install -y gcc rustup tree && dnf mark dependency -y tree && rustup-init -y --default-toolchain none
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    steps:
+      - run: ${{ matrix.setup }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          command -v rustup >/dev/null || rustup-init -y --default-toolchain none
+          rustup toolchain install
+          FILEFORGE_CONTAINER=1 cargo test --locked -p reforged-core --test system a11_

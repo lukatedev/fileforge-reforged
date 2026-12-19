@@ -1,0 +1,395 @@
+# Cleanup rules. Order matters: a path belongs to the first rule that matches.
+
+[[rule]]
+id = "linux-temp"
+area = "temp"
+level = "safe"
+paths = ["/tmp/*","/var/tmp/*"]
+example = "/tmp/build-123/a.o"
+counter = "/var/cache/keep/a"
+older_than_days = 7
+
+[rule.en]
+title = "Old temporary files"
+explain = "Files programs left in the temporary folder and have not modified in a week."
+regenerate = "Programs create new ones when they need them."
+
+[rule.es]
+title = "Temporales antiguos"
+explain = "Archivos que los programas dejaron en la carpeta temporal y llevan una semana sin modificarse."
+regenerate = "Los programas crean otros cuando los necesitan."
+
+[[rule]]
+id = "linux-thumbnails"
+area = "user-cache"
+level = "safe"
+paths = ["~/.cache/thumbnails"]
+example = "~/.cache/thumbnails/large/a.png"
+counter = "~/.cache/thumbnails-old/a.png"
+
+[rule.en]
+title = "Thumbnails"
+explain = "Previews of images and videos made by the file manager."
+regenerate = "Made again when you open the folders."
+
+[rule.es]
+title = "Miniaturas"
+explain = "Vistas previas de imágenes y vídeos creadas por el gestor de archivos."
+regenerate = "Se crean de nuevo al abrir las carpetas."
+
+[[rule]]
+id = "linux-mesa-shaders"
+area = "user-cache"
+level = "safe"
+paths = ["~/.cache/mesa_shader_cache*"]
+example = "~/.cache/mesa_shader_cache/a/b"
+counter = "~/.cache/mesa/a"
+
+[rule.en]
+title = "Graphics shader cache"
+explain = "Compiled shaders of the graphics driver."
+regenerate = "Compiled again the next time; the first run may stutter."
+
+[rule.es]
+title = "Caché de shaders gráficos"
+explain = "Shaders compilados por el controlador gráfico."
+regenerate = "Se compilan otra vez; el primer arranque puede ir a tirones."
+
+[[rule]]
+id = "linux-nvidia-shaders"
+area = "user-cache"
+level = "safe"
+paths = ["~/.cache/nvidia/GLCache"]
+example = "~/.cache/nvidia/GLCache/a"
+counter = "~/.cache/nvidia/ComputeCache/a"
+
+[rule.en]
+title = "NVIDIA shader cache"
+explain = "Compiled shaders of the NVIDIA driver."
+regenerate = "Compiled again the next time."
+
+[rule.es]
+title = "Caché de shaders de NVIDIA"
+explain = "Shaders compilados por el controlador de NVIDIA."
+regenerate = "Se compilan otra vez."
+
+[[rule]]
+id = "linux-firefox-cache"
+area = "browser"
+level = "safe"
+paths = ["~/.cache/mozilla/firefox/*/cache2"]
+apps = ["firefox"]
+example = "~/.cache/mozilla/firefox/abc.default/cache2/x"
+counter = "~/.mozilla/firefox/abc.default/prefs.js"
+
+[rule.en]
+title = "Firefox cache"
+explain = "Copies of pages and images that Firefox saved to load sites faster."
+regenerate = "Firefox downloads them again as you browse."
+
+[rule.es]
+title = "Caché de Firefox"
+explain = "Copias de páginas e imágenes que Firefox guardó para cargar antes."
+regenerate = "Firefox las vuelve a descargar al navegar."
+
+[[rule]]
+id = "linux-chromium-cache"
+area = "browser"
+level = "safe"
+paths = ["~/.cache/chromium/*/Cache"]
+apps = ["chromium","chrome"]
+example = "~/.cache/chromium/Default/Cache/x"
+counter = "~/.config/chromium/Default/Preferences"
+
+[rule.en]
+title = "Chromium cache"
+explain = "Copies of pages and images that Chromium saved to load sites faster."
+regenerate = "Chromium downloads them again as you browse."
+
+[rule.es]
+title = "Caché de Chromium"
+explain = "Copias de páginas e imágenes que Chromium guardó para cargar antes."
+regenerate = "Chromium las vuelve a descargar al navegar."
+
+[[rule]]
+id = "linux-chrome-cache"
+area = "browser"
+level = "safe"
+paths = ["~/.cache/google-chrome/*/Cache"]
+apps = ["chrome","google-chrome"]
+example = "~/.cache/google-chrome/Default/Cache/x"
+counter = "~/.config/google-chrome/Default/Preferences"
+
+[rule.en]
+title = "Google Chrome cache"
+explain = "Copies of pages and images that Google Chrome saved to load sites faster."
+regenerate = "Google Chrome downloads them again as you browse."
+
+[rule.es]
+title = "Caché de Google Chrome"
+explain = "Copias de páginas e imágenes que Google Chrome guardó para cargar antes."
+regenerate = "Google Chrome las vuelve a descargar al navegar."
+
+[[rule]]
+id = "linux-brave-cache"
+area = "browser"
+level = "safe"
+paths = ["~/.cache/BraveSoftware/Brave-Browser/*/Cache"]
+apps = ["brave"]
+example = "~/.cache/BraveSoftware/Brave-Browser/Default/Cache/x"
+counter = "~/.config/BraveSoftware/Brave-Browser/Default/Bookmarks"
+
+[rule.en]
+title = "Brave cache"
+explain = "Copies of pages and images that Brave saved to load sites faster."
+regenerate = "Brave downloads them again as you browse."
+
+[rule.es]
+title = "Caché de Brave"
+explain = "Copias de páginas e imágenes que Brave guardó para cargar antes."
+regenerate = "Brave las vuelve a descargar al navegar."
+
+[[rule]]
+id = "linux-chromium-history"
+area = "browser"
+level = "review"
+paths = ["~/.config/chromium/*/History","~/.config/google-chrome/*/History"]
+apps = ["chromium","chrome","google-chrome"]
+example = "~/.config/chromium/Default/History"
+counter = "~/.config/chromium/Default/Bookmarks"
+
+[rule.en]
+title = "Browsing history"
+explain = "Pages you visited in Chromium or Chrome."
+regenerate = "Not recreated."
+
+[rule.es]
+title = "Historial de navegación"
+explain = "Páginas que visitaste en Chromium o Chrome."
+regenerate = "No se recrea."
+
+[[rule]]
+id = "linux-chromium-cookies"
+area = "browser"
+level = "review"
+paths = ["~/.config/chromium/*/Cookies","~/.config/google-chrome/*/Cookies"]
+apps = ["chromium","chrome","google-chrome"]
+example = "~/.config/chromium/Default/Cookies"
+counter = "~/.config/chromium/Default/Preferences"
+
+[rule.en]
+title = "Cookies"
+explain = "Site sessions of Chromium or Chrome. Removing them signs you out."
+regenerate = "Not recreated; sign in again."
+
+[rule.es]
+title = "Cookies"
+explain = "Sesiones de sitios en Chromium o Chrome. Al quitarlas se cierran."
+regenerate = "No se recrean; inicia sesión otra vez."
+
+[[rule]]
+id = "linux-firefox-sessions"
+area = "browser"
+level = "review"
+paths = ["~/.mozilla/firefox/*/sessionstore-backups"]
+apps = ["firefox"]
+example = "~/.mozilla/firefox/a.default/sessionstore-backups/x"
+counter = "~/.mozilla/firefox/a.default/bookmarkbackups/x"
+
+[rule.en]
+title = "Firefox saved sessions"
+explain = "Backups of open tabs."
+regenerate = "Not recreated."
+
+[rule.es]
+title = "Sesiones guardadas de Firefox"
+explain = "Copias de las pestañas abiertas."
+regenerate = "No se recrean."
+
+[[rule]]
+id = "linux-npm"
+area = "developer"
+level = "safe"
+paths = ["~/.npm/_cacache"]
+example = "~/.npm/_cacache/a"
+counter = "~/.npm/bin/a"
+
+[rule.en]
+title = "npm download cache"
+explain = "Packages npm already downloaded."
+regenerate = "npm downloads them again when needed."
+
+[rule.es]
+title = "Caché de descargas de npm"
+explain = "Paquetes que npm ya descargó."
+regenerate = "npm los vuelve a descargar cuando haga falta."
+
+[[rule]]
+id = "linux-pip"
+area = "developer"
+level = "safe"
+paths = ["~/.cache/pip"]
+example = "~/.cache/pip/http/a"
+counter = "~/.config/pip/pip.conf"
+
+[rule.en]
+title = "pip download cache"
+explain = "Packages pip already downloaded."
+regenerate = "pip downloads them again when needed."
+
+[rule.es]
+title = "Caché de descargas de pip"
+explain = "Paquetes que pip ya descargó."
+regenerate = "pip los vuelve a descargar cuando haga falta."
+
+[[rule]]
+id = "linux-cargo"
+area = "developer"
+level = "safe"
+paths = ["~/.cargo/registry/cache"]
+example = "~/.cargo/registry/cache/a/x.crate"
+counter = "~/.cargo/bin/tool"
+
+[rule.en]
+title = "Cargo download cache"
+explain = "Packages Cargo already downloaded."
+regenerate = "Cargo downloads them again when needed."
+
+[rule.es]
+title = "Caché de descargas de Cargo"
+explain = "Paquetes que Cargo ya descargó."
+regenerate = "Cargo los vuelve a descargar cuando haga falta."
+
+[[rule]]
+id = "linux-gradle"
+area = "developer"
+level = "safe"
+paths = ["~/.gradle/caches"]
+apps = ["java"]
+example = "~/.gradle/caches/a"
+counter = "~/.gradle/gradle.properties"
+
+[rule.en]
+title = "Gradle download cache"
+explain = "Packages Gradle already downloaded."
+regenerate = "Gradle downloads them again when needed."
+
+[rule.es]
+title = "Caché de descargas de Gradle"
+explain = "Paquetes que Gradle ya descargó."
+regenerate = "Gradle los vuelve a descargar cuando haga falta."
+
+[[rule]]
+id = "linux-node-modules"
+area = "developer"
+level = "review"
+under = ["~"]
+find = "node_modules"
+marker = "package.json"
+example = "~/code/app/node_modules/lib/index.js"
+counter = "~/code/notes/node_modules/lib/index.js"
+
+[rule.en]
+title = "node_modules of a project"
+explain = "Dependencies installed for a JavaScript project."
+regenerate = "Run the package manager install again. It needs a connection."
+
+[rule.es]
+title = "node_modules de un proyecto"
+explain = "Dependencias instaladas de un proyecto JavaScript."
+regenerate = "Vuelve a instalar con el gestor de paquetes. Necesita conexión."
+
+[[rule]]
+id = "linux-rust-target"
+area = "developer"
+level = "review"
+under = ["~"]
+find = "target"
+marker = "Cargo.toml"
+example = "~/code/tool/target/debug/tool"
+counter = "~/code/photos/target/a.jpg"
+
+[rule.en]
+title = "Rust build folder"
+explain = "Compiled output of a Rust project."
+regenerate = "Build the project again."
+
+[rule.es]
+title = "Carpeta de compilación de Rust"
+explain = "Resultado compilado de un proyecto Rust."
+regenerate = "Vuelve a compilar el proyecto."
+
+[[rule]]
+id = "linux-trash"
+area = "trash"
+level = "review"
+paths = ["~/.local/share/Trash/files/*"]
+example = "~/.local/share/Trash/files/old.iso"
+counter = "~/.local/share/Trash-backup/a"
+
+[rule.en]
+title = "Item in the trash"
+explain = "Something you already sent to the trash."
+regenerate = "It cannot be recreated. It waits 30 days in quarantine."
+
+[rule.es]
+title = "Elemento de la papelera"
+explain = "Algo que ya enviaste a la papelera."
+regenerate = "No se puede recrear. Espera 30 días en cuarentena."
+
+[[rule]]
+id = "linux-broken-links"
+area = "residue"
+level = "review"
+paths = ["~/.local/bin/*","~/.local/share/applications/*"]
+kind = "broken-link"
+example = "~/.local/bin/gone"
+counter = "~/.local/bin/tool"
+
+[rule.en]
+title = "Broken link"
+explain = "A shortcut that points to something that no longer exists."
+regenerate = "Not recreated. Its target is already gone."
+
+[rule.es]
+title = "Enlace roto"
+explain = "Un acceso que apunta a algo que ya no existe."
+regenerate = "No se recrea. Su destino ya no está."
+
+[[rule]]
+id = "linux-orphan-data"
+area = "residue"
+level = "review"
+paths = ["~/.config/*","~/.local/share/*"]
+kind = "orphan"
+example = "~/.config/oldapp/conf"
+counter = "~/.config/bash/conf"
+older_than_days = 180
+
+[rule.en]
+title = "Data of an application that is not installed"
+explain = "No installed program matches this name and it has not changed in six months."
+regenerate = "Not recreated. Settings in it are lost."
+
+[rule.es]
+title = "Datos de una aplicación no instalada"
+explain = "Ningún programa instalado coincide con este nombre y lleva seis meses sin cambios."
+regenerate = "No se recrea. Se pierden sus ajustes."
+
+[[rule]]
+id = "linux-other-cache"
+area = "user-cache"
+level = "review"
+paths = ["~/.cache/*"]
+example = "~/.cache/someapp/a"
+counter = "~/.local/share/someapp/a"
+
+[rule.en]
+title = "Cache of an application"
+explain = "A folder in the cache location that no specific rule covers."
+regenerate = "Usually rebuilt by its application. Check which one it is."
+
+[rule.es]
+title = "Caché de una aplicación"
+explain = "Carpeta del lugar de cachés que ninguna regla concreta cubre."
+regenerate = "Normalmente la aplicación la reconstruye. Comprueba cuál es."

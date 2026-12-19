@@ -1,6 +1,6 @@
 # Maps every acceptance criterion to its tests. `phase` is the last phase closed:
 # criteria due up to it must pass, later ones are reported as PENDING.
-phase = 2
+phase = 3
 
 [criteria]
 A01 = { phase = 1, tests = ["a01_nothing_runs_without_the_confirmed_hash"] }
@@ -11,11 +11,11 @@ A05 = { phase = 1, tests = ["a05_an_interruption_at_any_journal_step_loses_nothi
 A06 = { phase = 1, tests = ["a06_quarantine_and_restore_keep_content_dates_and_permissions"] }
 A07 = { phase = 1, tests = ["a07_errors_give_a_correct_partial_result"] }
 A08 = { phase = 1, tests = ["a08_scanning_200k_files_stays_under_300_mb"] }
-A09 = { phase = 3, tests = [] }
-A10 = { phase = 3, tests = [] }
-A11 = { phase = 3, tests = [] }
-A12 = { phase = 3, tests = [] }
-A13 = { phase = 3, tests = [] }
+A09 = { phase = 3, tests = ["a09_every_rule_matches_its_example_only_and_speaks_both_languages"] }
+A10 = { phase = 3, tests = ["a10_the_helper_rejects_anything_but_listed_actions"] }
+A11 = { phase = 3, tests = ["a11_package_manager_outputs_are_read_correctly"], ci = ["containers"] }
+A12 = { phase = 3, tests = ["a12_startup_entries_come_back_exactly_as_they_were"] }
+A13 = { phase = 3, tests = ["a13_an_open_application_keeps_its_cache"] }
 A14 = { phase = 4, tests = [] }
 A15 = { phase = 4, tests = [] }
 A16 = { phase = 4, tests = [] }

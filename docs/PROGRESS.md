@@ -17,3 +17,9 @@ Status: closed. `cargo xtask verify` PASS locally; see CI for Windows and macOS.
 Categories catalog, filters, tags, exclusions, rules, organizer with undo, empty folders, duplicates, watcher, settings and profiles, CSV and HTML export. R01-R15.
 
 Status: closed. `cargo xtask verify` PASS locally; see CI for Windows and macOS.
+
+## Phase 3: system
+
+Cleanup catalogs for Linux, Windows and macOS, system actions from a fixed table, privileged helper, startup entries, installed programs, running-app check, quarantine expiry. A09-A13.
+
+Status: closed. `cargo xtask verify` PASS locally; A11 also runs in the `containers` CI job.

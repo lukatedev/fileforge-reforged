@@ -1,0 +1,302 @@
+# Cleanup rules. Order matters: a path belongs to the first rule that matches.
+
+[[rule]]
+id = "macos-temp"
+area = "temp"
+level = "safe"
+paths = ["{temp}/*"]
+example = "{temp}/x/a"
+counter = "~/Library/Preferences/a"
+older_than_days = 7
+
+[rule.en]
+title = "Old temporary files"
+explain = "Files programs left in the temporary folder and have not modified in a week."
+regenerate = "Programs create new ones when they need them."
+
+[rule.es]
+title = "Temporales antiguos"
+explain = "Archivos que los programas dejaron en la carpeta temporal y llevan una semana sin modificarse."
+regenerate = "Los programas crean otros cuando los necesitan."
+
+[[rule]]
+id = "macos-firefox-cache"
+area = "browser"
+level = "safe"
+paths = ["~/Library/Caches/Firefox/Profiles/*/cache2"]
+apps = ["firefox"]
+example = "~/Library/Caches/Firefox/Profiles/a.default/cache2/x"
+counter = "~/Library/Application Support/Firefox/Profiles/a.default/prefs.js"
+
+[rule.en]
+title = "Firefox cache"
+explain = "Copies of pages and images that Firefox saved to load sites faster."
+regenerate = "Firefox downloads them again as you browse."
+
+[rule.es]
+title = "Caché de Firefox"
+explain = "Copias de páginas e imágenes que Firefox guardó para cargar antes."
+regenerate = "Firefox las vuelve a descargar al navegar."
+
+[[rule]]
+id = "macos-chrome-cache"
+area = "browser"
+level = "safe"
+paths = ["~/Library/Caches/Google/Chrome/*/Cache"]
+apps = ["Google Chrome"]
+example = "~/Library/Caches/Google/Chrome/Default/Cache/x"
+counter = "~/Library/Application Support/Google/Chrome/Default/Preferences"
+
+[rule.en]
+title = "Google Chrome cache"
+explain = "Copies of pages and images that Google Chrome saved to load sites faster."
+regenerate = "Google Chrome downloads them again as you browse."
+
+[rule.es]
+title = "Caché de Google Chrome"
+explain = "Copias de páginas e imágenes que Google Chrome guardó para cargar antes."
+regenerate = "Google Chrome las vuelve a descargar al navegar."
+
+[[rule]]
+id = "macos-safari-cache"
+area = "browser"
+level = "safe"
+paths = ["~/Library/Caches/com.apple.Safari"]
+apps = ["Safari"]
+example = "~/Library/Caches/com.apple.Safari/x"
+counter = "~/Library/Safari/Bookmarks.plist"
+
+[rule.en]
+title = "Safari cache"
+explain = "Copies of pages and images that Safari saved to load sites faster."
+regenerate = "Safari downloads them again as you browse."
+
+[rule.es]
+title = "Caché de Safari"
+explain = "Copias de páginas e imágenes que Safari guardó para cargar antes."
+regenerate = "Safari las vuelve a descargar al navegar."
+
+[[rule]]
+id = "macos-logs"
+area = "logs"
+level = "safe"
+paths = ["~/Library/Logs/*"]
+example = "~/Library/Logs/DiagnosticReports/a.crash"
+counter = "~/Library/Preferences/a.plist"
+older_than_days = 30
+
+[rule.en]
+title = "Old application logs"
+explain = "Logs and diagnostic reports older than a month."
+regenerate = "Applications write new ones."
+
+[rule.es]
+title = "Registros antiguos"
+explain = "Registros e informes de diagnóstico de más de un mes."
+regenerate = "Las aplicaciones escriben otros."
+
+[[rule]]
+id = "macos-derived-data"
+area = "developer"
+level = "safe"
+paths = ["~/Library/Developer/Xcode/DerivedData"]
+apps = ["Xcode"]
+example = "~/Library/Developer/Xcode/DerivedData/a/x"
+counter = "~/Library/Developer/Xcode/Archives/a"
+
+[rule.en]
+title = "Xcode DerivedData"
+explain = "Build products and indexes of Xcode."
+regenerate = "Xcode builds them again."
+
+[rule.es]
+title = "DerivedData de Xcode"
+explain = "Productos de compilación e índices de Xcode."
+regenerate = "Xcode los vuelve a generar."
+
+[[rule]]
+id = "macos-homebrew-cache"
+area = "packages"
+level = "safe"
+paths = ["~/Library/Caches/Homebrew"]
+example = "~/Library/Caches/Homebrew/downloads/a"
+counter = "~/Library/Caches/Other/a"
+
+[rule.en]
+title = "Homebrew downloads"
+explain = "Installers Homebrew already downloaded."
+regenerate = "Downloaded again if needed."
+
+[rule.es]
+title = "Descargas de Homebrew"
+explain = "Instaladores que Homebrew ya descargó."
+regenerate = "Se descargan otra vez si hacen falta."
+
+[[rule]]
+id = "macos-npm"
+area = "developer"
+level = "safe"
+paths = ["~/.npm/_cacache"]
+example = "~/.npm/_cacache/a"
+counter = "~/.npm/bin/a"
+
+[rule.en]
+title = "npm download cache"
+explain = "Packages npm already downloaded."
+regenerate = "npm downloads them again when needed."
+
+[rule.es]
+title = "Caché de descargas de npm"
+explain = "Paquetes que npm ya descargó."
+regenerate = "npm los vuelve a descargar cuando haga falta."
+
+[[rule]]
+id = "macos-pip"
+area = "developer"
+level = "safe"
+paths = ["~/Library/Caches/pip"]
+example = "~/Library/Caches/pip/a"
+counter = "~/Library/Application Support/pip/pip.conf"
+
+[rule.en]
+title = "pip download cache"
+explain = "Packages pip already downloaded."
+regenerate = "pip downloads them again when needed."
+
+[rule.es]
+title = "Caché de descargas de pip"
+explain = "Paquetes que pip ya descargó."
+regenerate = "pip los vuelve a descargar cuando haga falta."
+
+[[rule]]
+id = "macos-cargo"
+area = "developer"
+level = "safe"
+paths = ["~/.cargo/registry/cache"]
+example = "~/.cargo/registry/cache/a/x.crate"
+counter = "~/.cargo/bin/tool"
+
+[rule.en]
+title = "Cargo download cache"
+explain = "Packages Cargo already downloaded."
+regenerate = "Cargo downloads them again when needed."
+
+[rule.es]
+title = "Caché de descargas de Cargo"
+explain = "Paquetes que Cargo ya descargó."
+regenerate = "Cargo los vuelve a descargar cuando haga falta."
+
+[[rule]]
+id = "macos-gradle"
+area = "developer"
+level = "safe"
+paths = ["~/.gradle/caches"]
+apps = ["java"]
+example = "~/.gradle/caches/a"
+counter = "~/.gradle/gradle.properties"
+
+[rule.en]
+title = "Gradle download cache"
+explain = "Packages Gradle already downloaded."
+regenerate = "Gradle downloads them again when needed."
+
+[rule.es]
+title = "Caché de descargas de Gradle"
+explain = "Paquetes que Gradle ya descargó."
+regenerate = "Gradle los vuelve a descargar cuando haga falta."
+
+[[rule]]
+id = "macos-node-modules"
+area = "developer"
+level = "review"
+under = ["~"]
+find = "node_modules"
+marker = "package.json"
+example = "~/code/app/node_modules/lib/index.js"
+counter = "~/code/notes/node_modules/lib/index.js"
+
+[rule.en]
+title = "node_modules of a project"
+explain = "Dependencies installed for a JavaScript project."
+regenerate = "Run the package manager install again. It needs a connection."
+
+[rule.es]
+title = "node_modules de un proyecto"
+explain = "Dependencias instaladas de un proyecto JavaScript."
+regenerate = "Vuelve a instalar con el gestor de paquetes. Necesita conexión."
+
+[[rule]]
+id = "macos-rust-target"
+area = "developer"
+level = "review"
+under = ["~"]
+find = "target"
+marker = "Cargo.toml"
+example = "~/code/tool/target/debug/tool"
+counter = "~/code/photos/target/a.jpg"
+
+[rule.en]
+title = "Rust build folder"
+explain = "Compiled output of a Rust project."
+regenerate = "Build the project again."
+
+[rule.es]
+title = "Carpeta de compilación de Rust"
+explain = "Resultado compilado de un proyecto Rust."
+regenerate = "Vuelve a compilar el proyecto."
+
+[[rule]]
+id = "macos-trash"
+area = "trash"
+level = "review"
+paths = ["~/.Trash/*"]
+example = "~/.Trash/old.dmg"
+counter = "~/.Trashes-backup/a"
+
+[rule.en]
+title = "Item in the trash"
+explain = "Something you already sent to the trash."
+regenerate = "It cannot be recreated. It waits 30 days in quarantine."
+
+[rule.es]
+title = "Elemento de la papelera"
+explain = "Algo que ya enviaste a la papelera."
+regenerate = "No se puede recrear. Espera 30 días en cuarentena."
+
+[[rule]]
+id = "macos-orphan-data"
+area = "residue"
+level = "review"
+paths = ["~/Library/Application Support/*"]
+kind = "orphan"
+example = "~/Library/Application Support/OldApp/a"
+counter = "~/Library/Application Support/bash/a"
+older_than_days = 180
+
+[rule.en]
+title = "Data of an application that is not installed"
+explain = "No installed program matches this name and it has not changed in six months."
+regenerate = "Not recreated. Settings in it are lost."
+
+[rule.es]
+title = "Datos de una aplicación no instalada"
+explain = "Ningún programa instalado coincide con este nombre y lleva seis meses sin cambios."
+regenerate = "No se recrea. Se pierden sus ajustes."
+
+[[rule]]
+id = "macos-other-cache"
+area = "user-cache"
+level = "review"
+paths = ["~/Library/Caches/*"]
+example = "~/Library/Caches/com.example.app/a"
+counter = "~/Library/Containers/a"
+
+[rule.en]
+title = "Cache of an application"
+explain = "A folder in the cache location that no specific rule covers."
+regenerate = "Usually rebuilt by its application. Check which one it is."
+
+[rule.es]
+title = "Caché de una aplicación"
+explain = "Carpeta del lugar de cachés que ninguna regla concreta cubre."
+regenerate = "Normalmente la aplicación la reconstruye. Comprueba cuál es."
