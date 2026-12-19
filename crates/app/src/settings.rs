@@ -18,7 +18,10 @@ impl Service {
         let policy = self.policy();
         for watch in &settings.watches {
             // A watch moves files without asking, so it may not cover the home or anything protected.
-            let reason = policy.protection(&watch.folder);
+            // Resolved first: a link or a short Windows name must not hide the home folder.
+            let folder =
+                std::fs::canonicalize(&watch.folder).unwrap_or_else(|_| watch.folder.clone());
+            let reason = policy.protection(&folder);
             if let Some(reason) = reason.filter(|r| *r != "personal folder") {
                 return Err(format!(
                     "{} cannot be watched: {reason}",

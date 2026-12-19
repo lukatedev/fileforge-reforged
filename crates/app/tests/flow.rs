@@ -154,6 +154,17 @@ fn the_window_cannot_reach_past_what_it_showed() {
         app.call("settings.save", &json!({"settings": settings}))
             .is_err()
     );
+    #[cfg(unix)]
+    {
+        let link = tmp.path().join("link");
+        std::os::unix::fs::symlink(&home, &link).unwrap();
+        settings["watches"] =
+            json!([{"folder": link, "destination": home.join("x"), "recursive": true}]);
+        assert!(
+            app.call("settings.save", &json!({"settings": settings}))
+                .is_err()
+        );
+    }
     let shared = tmp.path().join("shared.json");
     settings["watches"] =
         json!([{"folder": downloads, "destination": home.join("x"), "recursive": true}]);
