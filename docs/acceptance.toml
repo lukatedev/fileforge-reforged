@@ -1,6 +1,6 @@
 # Maps every acceptance criterion to its tests. `phase` is the last phase closed:
 # criteria due up to it must pass, later ones are reported as PENDING.
-phase = 5
+phase = 7
 
 [criteria]
 A01 = { phase = 1, tests = ["a01_nothing_runs_without_the_confirmed_hash"] }

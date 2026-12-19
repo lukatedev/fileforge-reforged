@@ -1,11 +1,11 @@
-# Builds every installer, installs it on a clean runner and starts it. Used by CI and Release.
+# Builds every installer, then installs and starts each one on a clean runner. Used by CI and Release.
 name: Installers
 on:
   workflow_call:
 permissions:
   contents: read
 jobs:
-  installer:
+  build:
     strategy:
       fail-fast: false
       matrix:
@@ -35,43 +35,88 @@ jobs:
           node-version: 26
       - name: Linux libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev patchelf xvfb
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev patchelf
       - run: pnpm install --frozen-lockfile
         working-directory: apps/desktop
       - run: node scripts/bundle.mjs ${{ matrix.target }} ${{ matrix.bundles }}
         working-directory: apps/desktop
-      - name: Install and start (Linux)
-        if: runner.os == 'Linux'
-        timeout-minutes: 5
-        run: |
-          sudo apt-get install -y ./target/${{ matrix.target }}/release/bundle/deb/*.deb
-          FILEFORGE_SMOKE=1 xvfb-run -a timeout 90 fileforge-reforged | grep "SMOKE: PASS"
-          FILEFORGE_SMOKE=1 APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a timeout 90 ./target/${{ matrix.target }}/release/bundle/appimage/*.AppImage | grep "SMOKE: PASS"
-      - name: Install and start (Windows)
-        if: runner.os == 'Windows'
-        timeout-minutes: 5
-        run: |
-          $setup = Get-ChildItem target/${{ matrix.target }}/release/bundle/nsis/*-setup.exe
-          Start-Process $setup -ArgumentList '/S' -Wait
-          $env:FILEFORGE_SMOKE = '1'
-          $app = Start-Process "$env:LOCALAPPDATA\FileForge Reforged\fileforge-reforged.exe" -PassThru
-          if (-not $app.WaitForExit(90000)) { $app.Kill(); throw 'the app did not finish its start-up check' }
-          if ($app.ExitCode -ne 0) { throw "exit code $($app.ExitCode)" }
-      - name: Install and start (macOS)
-        if: runner.os == 'macOS'
-        timeout-minutes: 5
-        run: |
-          hdiutil attach target/${{ matrix.target }}/release/bundle/dmg/*.dmg -mountpoint /tmp/dmg -nobrowse
-          cp -R "/tmp/dmg/FileForge Reforged.app" /Applications/
-          hdiutil detach /tmp/dmg
-          FILEFORGE_SMOKE=1 "/Applications/FileForge Reforged.app/Contents/MacOS/fileforge-reforged" | grep "SMOKE: PASS"
       - name: Collect
         shell: bash
+        # GitHub turns spaces in asset names into dots, so none are left.
         run: |
           mkdir out
-          find target/${{ matrix.target }}/release/bundle -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*-setup.exe' -o -name '*.dmg' \) -exec cp {} out/ \;
+          find target/${{ matrix.target }}/release/bundle -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*-setup.exe' -o -name '*.dmg' \) -print0 |
+            while IFS= read -r -d '' file; do
+              name=$(basename "$file")
+              cp "$file" "out/${name// /-}"
+            done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-${{ matrix.target }}
           path: out/
           if-no-files-found: error
+  start:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            bundles: deb,rpm,appimage
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+            bundles: nsis
+          - os: macos-15
+            target: aarch64-apple-darwin
+            bundles: dmg
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            bundles: dmg
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer-${{ matrix.target }}
+          path: out
+      - name: Install and start (Debian package and AppImage)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ./out/*.deb
+          FILEFORGE_SMOKE=1 xvfb-run -a timeout 90 fileforge-reforged | grep "SMOKE: PASS"
+          chmod +x out/*.AppImage
+          FILEFORGE_SMOKE=1 APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a timeout 90 ./out/*.AppImage | grep "SMOKE: PASS"
+      - name: Install and start (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          $setup = Get-ChildItem out/*-setup.exe
+          Start-Process $setup -ArgumentList '/S' -Wait
+          $env:FILEFORGE_SMOKE = '1'
+          $app = Start-Process "$env:ProgramFiles\FileForge Reforged\fileforge-reforged.exe" -PassThru
+          if (-not $app.WaitForExit(90000)) { $app.Kill(); throw 'the app did not finish its start-up check' }
+          if ($app.ExitCode -ne 0) { throw "exit code $($app.ExitCode)" }
+      - name: Install and start (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach out/*.dmg -mountpoint /tmp/dmg -nobrowse
+          cp -R "/tmp/dmg/FileForge Reforged.app" /Applications/
+          hdiutil detach /tmp/dmg
+          FILEFORGE_SMOKE=1 "/Applications/FileForge Reforged.app/Contents/MacOS/fileforge-reforged" | grep "SMOKE: PASS"
+  rpm:
+    needs: build
+    runs-on: ubuntu-24.04
+    container: fedora:latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer-x86_64-unknown-linux-gnu
+          path: out
+      - name: Install and start (RPM package)
+        # The app refuses to run as root, so it starts as an ordinary user.
+        run: |
+          dnf install -y xorg-x11-server-Xvfb xorg-x11-xauth util-linux ./out/*.rpm
+          useradd --create-home tester
+          runuser -u tester -- sh -c 'FILEFORGE_SMOKE=1 xvfb-run -a timeout 90 fileforge-reforged' | grep "SMOKE: PASS"

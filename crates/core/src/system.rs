@@ -325,7 +325,7 @@ fn helper_path() -> io::Result<PathBuf> {
     };
     let path = std::env::current_exe()?.with_file_name(name);
     let meta = std::fs::metadata(&path)?;
-    #[cfg(target_os = "linux")]
+    #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
         let open = |m: &std::fs::Metadata| m.uid() != 0 || m.mode() & 0o022 != 0;
