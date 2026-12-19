@@ -75,7 +75,7 @@ fn the_other_screens_answer() {
         )
         .unwrap();
     let done = app
-        .call("organize.apply", &json!({"hash": preview["hash"]}))
+        .call("organize.apply", &json!({"hash": preview["hash"], "source": preview["source"], "destination": preview["destination"], "auto": preview["auto"]}))
         .unwrap();
     assert_eq!(done["done"], done["total"]);
     let undone = app.call("undo", &json!({"plan": done["plan"]})).unwrap();
@@ -113,4 +113,93 @@ fn the_other_screens_answer() {
             .is_err()
     );
     assert!(app.call("nope", &json!({})).is_err());
+}
+
+#[test]
+fn the_window_cannot_reach_past_what_it_showed() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = common::service(tmp.path());
+    let home = tmp.path().join("home/user");
+    let downloads = home.join("Downloads");
+    let invoice = downloads.join("invoice.pdf");
+
+    // Only what a scan or search showed can be picked.
+    let pick = json!({"paths": [invoice]});
+    assert!(app.call("scan.plan", &pick).is_err());
+    let found = app
+        .call("files", &json!({"root": downloads, "extension": "pdf"}))
+        .unwrap();
+    assert_eq!(found["matches"], 1);
+    let path = found["files"][0]["path"].clone();
+    assert!(app.call("scan.plan", &json!({"paths": [path]})).is_ok());
+    let list = tmp.path().join("files.html");
+    app.call(
+        "export",
+        &json!({"kind": "files.html", "to": list, "root": downloads}),
+    )
+    .unwrap();
+
+    // A preview of other folders is not applied.
+    let request = json!({"source": downloads, "destination": home.join("a"), "auto": false});
+    let preview = app.call("organize.preview", &request).unwrap();
+    let changed = json!({"hash": preview["hash"], "source": downloads, "destination": home.join("b"), "auto": false});
+    assert!(app.call("organize.apply", &changed).is_err());
+    assert!(invoice.exists());
+
+    // A profile from elsewhere brings no watcher, and no watcher may cover the home.
+    let mut settings = app.call("settings", &json!({})).unwrap();
+    settings["watches"] =
+        json!([{"folder": home, "destination": home.join("x"), "recursive": true}]);
+    assert!(
+        app.call("settings.save", &json!({"settings": settings}))
+            .is_err()
+    );
+    let shared = tmp.path().join("shared.json");
+    settings["watches"] =
+        json!([{"folder": downloads, "destination": home.join("x"), "recursive": true}]);
+    std::fs::write(
+        &shared,
+        json!({"name": "shared", "settings": settings}).to_string(),
+    )
+    .unwrap();
+    app.call("profiles.import", &json!({"from": shared}))
+        .unwrap();
+    let loaded = app
+        .call("profiles.load", &json!({"name": "shared"}))
+        .unwrap();
+    assert_eq!(loaded["watches"], json!([]));
+
+    // Exporting never replaces a file.
+    let taken = json!({"name": "shared", "to": invoice});
+    assert!(app.call("profiles.export", &taken).is_err());
+    assert_eq!(std::fs::metadata(&invoice).unwrap().len(), 3_000);
+
+    // A key typed for one server is not offered to another.
+    app.call("ai.key", &json!({"key": "test-secret-value"}))
+        .unwrap();
+    let mut ai = app.call("ai", &json!({})).unwrap()["settings"].clone();
+    ai["url"] = json!("https://example.com");
+    assert_eq!(
+        app.call("ai.save", &json!({"settings": ai})).unwrap()["hasKey"],
+        false
+    );
+}
+
+#[test]
+fn a_chosen_duplicate_is_the_one_kept() {
+    let tmp = tempfile::tempdir().unwrap();
+    let app = common::service(tmp.path());
+    let downloads = tmp.path().join("home/user/Downloads");
+    let groups = app.call("duplicates", &json!({"root": downloads})).unwrap();
+    let files = &groups["groups"][0]["files"];
+    let other = files
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|f| f["keep"] == false)
+        .unwrap();
+    let plan = app
+        .call("duplicates.plan", &json!({"keep": [other["path"]]}))
+        .unwrap();
+    assert_ne!(plan["items"][0]["path"], other["path"]);
 }

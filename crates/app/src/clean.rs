@@ -149,7 +149,16 @@ impl Service {
 
     /// Holds a plan for confirmation and returns what it would do.
     pub(crate) fn hold(&self, plan: Plan) -> Result {
-        let shown = view(&plan);
+        let mut shown = view(&plan);
+        let spanish = self.settings().language == reforged_core::Language::Es;
+        let texts = command_texts();
+        for command in shown["commands"].as_array_mut().into_iter().flatten() {
+            if let Some(words) = command["id"].as_str().and_then(|id| texts.get(id)) {
+                let words = if spanish { &words.es } else { &words.en };
+                command["title"] = json!(words.title);
+                command["explain"] = json!(words.explain);
+            }
+        }
         self.state().plan = Some(plan);
         Ok(shown)
     }

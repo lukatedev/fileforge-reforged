@@ -75,6 +75,17 @@ pub(crate) fn is_link(meta: &std::fs::Metadata) -> bool {
 }
 
 /// Mounted folders, including bind mounts that share a device with their parent.
+#[cfg(not(target_os = "linux"))]
+pub fn mount_points() -> Vec<PathBuf> {
+    let disks = sysinfo::Disks::new_with_refreshed_list();
+    disks
+        .iter()
+        .map(|d| d.mount_point().to_path_buf())
+        .collect()
+}
+
+/// Mounted folders, including bind mounts that share a device with their parent.
+#[cfg(target_os = "linux")]
 pub fn mount_points() -> Vec<PathBuf> {
     let Ok(table) = std::fs::read_to_string("/proc/self/mountinfo") else {
         return Vec::new();

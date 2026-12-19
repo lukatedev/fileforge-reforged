@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { call } from '../lib/api';
+  import { isTauri } from '@tauri-apps/api/core';
+  import { call, pickFile, pickSave } from '../lib/api';
   import Folder from '../lib/Folder.svelte';
   import Status from '../lib/Status.svelte';
   import { app, saveSettings, t, Task, type Settings } from '../lib/state.svelte';
@@ -27,6 +28,12 @@
   let saved = $state(false);
   let profiles = $state<string[]>([]);
   let profile = $state('');
+  let profileFile = $state('');
+
+  async function exportProfile(name: string) {
+    const to = isTauri() ? await pickSave(`${name}.json`) : profileFile;
+    if (to) await task.run(() => call('profiles.export', { name, to }));
+  }
   let ai = $state<Ai | null>(null);
   let key = $state('');
   let skillFolder = $state('');
@@ -132,8 +139,9 @@
 </div>
 <ul class="ledger">
   {#each profiles as name (name)}
-    <li style="grid-template-columns: minmax(0, 1fr) auto auto">
+    <li style="grid-template-columns: minmax(0, 1fr) auto auto auto">
       <span>{name}</span>
+      <button disabled={!isTauri() && !profileFile} onclick={() => exportProfile(name)}>{t('profiles.export')}</button>
       <button onclick={() => task.run(async () => adopt(await call<Settings>('profiles.load', { name })))}>
         {t('profiles.load')}
       </button>
@@ -143,6 +151,21 @@
     </li>
   {/each}
 </ul>
+
+<div class="row">
+  <label class="field">{t('profiles.file')}<input bind:value={profileFile} spellcheck="false" /></label>
+  {#if isTauri()}
+    <button style="align-self: end" onclick={async () => (profileFile = (await pickFile()) ?? profileFile)}>
+      {t('common.browse')}
+    </button>
+  {/if}
+  <button
+    style="align-self: end"
+    disabled={!profileFile}
+    onclick={() => task.run(async () => (profiles = await call<string[]>('profiles.import', { from: profileFile })))}
+    >{t('profiles.import')}</button
+  >
+</div>
 
 <h2>{t('settings.privacy')}</h2>
 <p>{t('settings.privacy.text')}</p>

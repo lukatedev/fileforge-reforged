@@ -16,6 +16,8 @@ pub struct Conditions {
     pub max_size_mb: Option<u64>,
     pub in_folder: Option<String>,
     pub category: Option<String>,
+    /// `screenshot`, `meme` or `large`.
+    pub tag: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -72,6 +74,12 @@ impl Rule {
                 .category
                 .as_ref()
                 .is_none_or(|c| c.eq_ignore_ascii_case(&file.category))
+            && when.tag.as_deref().is_none_or(|t| match t {
+                "screenshot" => file.tags.screenshot,
+                "meme" => file.tags.meme,
+                "large" => file.tags.large,
+                _ => false,
+            })
     }
 }
 

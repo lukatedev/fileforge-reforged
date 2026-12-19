@@ -15,6 +15,17 @@ impl Service {
     }
 
     pub(crate) fn save_settings(&self, settings: Settings) -> Result {
+        let policy = self.policy();
+        for watch in &settings.watches {
+            // A watch moves files without asking, so it may not cover the home or anything protected.
+            let reason = policy.protection(&watch.folder);
+            if let Some(reason) = reason.filter(|r| *r != "personal folder") {
+                return Err(format!(
+                    "{} cannot be watched: {reason}",
+                    watch.folder.display()
+                ));
+            }
+        }
         settings
             .save(&self.data().join("settings.json"))
             .map_err(text)?;
@@ -30,7 +41,11 @@ impl Service {
     }
 
     pub(crate) fn load_profile(&self, name: String) -> Result {
-        let settings = self.profiles().load(&name).map_err(text)?;
+        let mut settings = self.profiles().load(&name).map_err(text)?;
+        // Switching profiles never starts or changes a watcher.
+        let current = self.settings();
+        settings.watches = current.watches;
+        settings.recent = current.recent;
         self.save_settings(settings)
     }
 

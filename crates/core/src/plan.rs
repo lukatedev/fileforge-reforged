@@ -233,6 +233,15 @@ impl Plan {
             if level == Level::Protected {
                 return Err(Error::Protected(path, "protected by rule"));
             }
+            // A short Windows name must not slip past the checks on the real one.
+            if cfg!(windows)
+                && std::fs::symlink_metadata(&path).is_ok_and(|m| !crate::scan::is_link(&m))
+                && let Ok(long) = real_destination(&path.join("_"))
+                && let Some(long) = long.parent()
+                && let Some(reason) = policy.protection_of(long, request.databases)
+            {
+                return Err(Error::Protected(path, reason));
+            }
             // Paths sort component-wise, so descendants follow their parent directly.
             let below = sources
                 .range(path.clone()..)

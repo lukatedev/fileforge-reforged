@@ -14,10 +14,19 @@ const PART: u64 = 64 * 1024;
 pub struct Group {
     pub size: u64,
     pub files: Vec<FileInfo>,
+    /// The copy the person picked to keep, over the configured choice.
+    pub chosen: Option<PathBuf>,
 }
 
 impl Group {
     pub fn keeper(&self, keep: Keep) -> &FileInfo {
+        if let Some(file) = self
+            .files
+            .iter()
+            .find(|f| Some(&f.path) == self.chosen.as_ref())
+        {
+            return file;
+        }
         let by_date = |f: &&FileInfo| (f.modified, f.path.clone());
         let keeper = match keep {
             Keep::Newest => self.files.iter().max_by_key(by_date),
@@ -111,6 +120,7 @@ impl DuplicateFinder {
                     let files = without_hard_links(equal);
                     if files.len() > 1 {
                         groups.push(Group {
+                            chosen: None,
                             size: files[0].size,
                             files,
                         });

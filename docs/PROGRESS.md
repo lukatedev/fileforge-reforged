@@ -34,4 +34,10 @@ Status: closed. `cargo xtask verify` PASS locally. Not exercised against a real 
 
 Eight screens in two languages and two themes over `crates/app`. A19-A21 by browser tests against the real service on temporary data, A22 by the `installed` CI job. Screenshots reviewed by hand.
 
-Status: `cargo xtask verify` PASS locally. The Linux package was built and started on the development machine.
+Status: `cargo xtask verify` PASS locally. The Linux package was built and started on the development machine. CI run 50533116251 green on the three systems and the four installers.
+
+## Phase 6: audit
+
+A clean-context review found no critical issue, 3 high, 4 medium and 11 low. Fixed: all high (imported profiles starting a watcher, profile export replacing files, test bridge open to any web page), the medium ones on stale previews, the API key following a changed address and the shared quarantine folder, and the low ones. Window features it listed as missing are now there.
+
+Accepted as a limit: system commands (Docker, Flatpak, Homebrew, Recycle Bin) are confirmed by what kind of data they remove, not item by item.

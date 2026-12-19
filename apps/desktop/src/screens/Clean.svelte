@@ -42,7 +42,14 @@
 
   call<{ settings: { enabled: boolean } }>('ai').then((ai) => (aiEnabled = ai.settings.enabled));
 
-  const areas = $derived([...new Set(result?.findings.map((f) => f.area) ?? [])]);
+  let search = $state('');
+  let level = $state('');
+  const shown = $derived(
+    result?.findings.filter(
+      (f) => (!level || f.level === level) && `${f.title} ${f.path}`.toLowerCase().includes(search.toLowerCase()),
+    ) ?? [],
+  );
+  const areas = $derived([...new Set(shown.map((f) => f.area))]);
   const selected = $derived(result?.findings.filter((f) => chosen.includes(f.id)) ?? []);
   const largest = $derived(Math.max(1, ...(result?.findings.map((f) => f.size) ?? [])));
 
@@ -97,11 +104,23 @@
 {:else}
   {#if result.cancelled}<p role="status">{t('common.stopped')}</p>{/if}
   {#if !result.findings.length && !result.actions.length}<p>{t('clean.none')}</p>{/if}
+  {#if result.findings.length}
+    <div class="row">
+      <label class="field">{t('clean.search')}<input type="search" bind:value={search} /></label>
+      <label class="field">
+        {t('filter.level')}
+        <select bind:value={level}>
+          <option value="">{t('filter.any')}</option>
+          {#each ['Safe', 'Review', 'Protected'] as name (name)}<option value={name}>{label('level', name)}</option>{/each}
+        </select>
+      </label>
+    </div>
+  {/if}
   {#each areas as area (area)}
     <section aria-label={label('area', area)}>
       <h2>{label('area', area)}</h2>
       <ul class="ledger">
-        {#each result.findings.filter((f) => f.area === area) as finding (finding.id)}
+        {#each shown.filter((f) => f.area === area) as finding (finding.id)}
           <li>
             <input
               type="checkbox"

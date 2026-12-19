@@ -41,8 +41,8 @@ impl Service {
         Ok(json!(rows))
     }
 
-    pub(crate) fn restore(&self, id: i64, to: Option<PathBuf>) -> Result {
-        let path = restore(&self.journal()?, id, to.as_deref()).map_err(text)?;
+    pub(crate) fn restore(&self, id: i64) -> Result {
+        let path = restore(&self.journal()?, id, None).map_err(text)?;
         Ok(json!(path))
     }
 
@@ -56,12 +56,20 @@ impl Service {
     }
 
     pub(crate) fn purge(&self, ids: Vec<i64>) -> Result {
-        Ok(json!(purge(&self.journal()?, &ids).map_err(text)?))
+        let journal = self.journal()?;
+        let old = expired(&journal, std::time::SystemTime::now()).map_err(text)?;
+        if ids.iter().any(|id| !old.iter().any(|e| e.id == *id)) {
+            return Err("only items older than 30 days can be deleted".into());
+        }
+        Ok(json!(purge(&journal, &ids).map_err(text)?))
     }
 
     /// Writes a report to a file that does not exist yet.
-    pub(crate) fn export(&self, kind: String, to: PathBuf) -> Result {
+    pub(crate) fn export(&self, kind: String, to: PathBuf, root: Option<PathBuf>) -> Result {
+        let listing = || self.listing(root.as_deref().ok_or("choose a folder")?);
         let body = match kind.as_str() {
+            "files.csv" => export::files_csv(&listing()?.0),
+            "files.html" => export::files_html("FileForge Reforged", &listing()?.0),
             "history.csv" => export::history_csv(&self.journal()?.entries().map_err(text)?),
             "duplicates.csv" => export::duplicates_csv(&self.state().groups),
             _ => return Err(format!("unknown report: {kind}")),

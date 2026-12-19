@@ -4,7 +4,10 @@ import { expect, test, type Page } from '@playwright/test';
 const screens = ['summary', 'clean', 'space', 'duplicates', 'organize', 'system', 'history', 'settings'];
 
 async function engine(page: Page, method: string, params: object = {}) {
-  const response = await page.request.post('http://127.0.0.1:1431', { data: { method, params } });
+  const response = await page.request.post('http://127.0.0.1:1431', {
+    data: { method, params },
+    headers: { origin: 'http://127.0.0.1:1430' },
+  });
   return (await response.json()).ok;
 }
 
@@ -31,6 +34,10 @@ async function fill(page: Page, screen: string) {
     await page.locator('main input[list]').fill(`${home}/Downloads`);
     await page.locator('main form button').last().click();
     await expect(page.locator('main ul.ledger li').first()).toBeVisible();
+  }
+  if (screen === 'space') {
+    await page.getByRole('button', { name: /^(Search|Buscar)$/ }).click();
+    await expect(page.getByRole('heading', { name: /^(Matches|Coincidencias)/ })).toBeVisible();
   }
 }
 

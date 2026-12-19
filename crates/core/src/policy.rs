@@ -172,7 +172,9 @@ impl Policy {
             return Some("path with ..");
         }
         let p = normalize(path);
-        if p.split('/').filter(|s| !s.is_empty()).count() < 2 {
+        // A Windows drive letter is part of the root, not a folder below it.
+        let drive = usize::from(p.as_bytes().get(1) == Some(&b':'));
+        if p.split('/').filter(|s| !s.is_empty()).count() < 2 + drive {
             return Some("filesystem root or top level folder");
         }
         if SYSTEM_DIRS.iter().any(|d| within(&p, d)) {

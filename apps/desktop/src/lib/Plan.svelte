@@ -7,7 +7,7 @@
   export type Plan = {
     hash: string;
     items: { path: string; action: string; size: number; destination: string | null }[];
-    commands: { id: string; targets: string[]; privileged: boolean }[];
+    commands: { id: string; targets: string[]; privileged: boolean; title?: string; explain?: string }[];
     freed: number;
     quarantined: number;
   };
@@ -69,7 +69,7 @@
       <ul>
         {#each plan.commands as command (command.id)}
           <li class="path">
-            {command.id}
+            {command.title ?? command.id}. {command.explain}
             {command.targets.join(', ')}
             {command.privileged ? `(${t('clean.admin')})` : ''}
           </li>

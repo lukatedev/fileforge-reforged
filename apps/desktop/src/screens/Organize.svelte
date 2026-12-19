@@ -3,7 +3,7 @@
   import Folder from '../lib/Folder.svelte';
   import PlanDialog, { type Plan } from '../lib/Plan.svelte';
   import Status from '../lib/Status.svelte';
-  import { app, saveSettings, size, t, Task } from '../lib/state.svelte';
+  import { app, label, saveSettings, size, t, Task } from '../lib/state.svelte';
 
   type Preview = Plan & { skipped: [string, string][] };
   type Rule = {
@@ -19,13 +19,28 @@
   let source = $state('');
   let destination = $state('');
   let auto = $state(false);
-  let preview = $state<Preview | null>(null);
+  let previewed = $state<(Preview & { key: string }) | null>(null);
+  // A preview of other folders is never shown or applied.
+  const preview = $derived(previewed?.key === JSON.stringify([source, destination, auto]) ? previewed : null);
   let done = $state<{ plan: string; done: number; total: number } | null>(null);
   let restored = $state<number | null>(null);
   let empty = $state<Plan | null>(null);
   let rules = $state<Rule[]>([]);
   let watch = $state<Watch | null>(null);
-  let draft = $state({ name: '', contains: '', older: null as number | null, folder: '' });
+  const blank = () => ({
+    name: '',
+    name_contains: '',
+    name_matches: '',
+    in_folder: '',
+    category: '',
+    tag: '',
+    older_than_days: null as number | null,
+    min_size_mb: null as number | null,
+    max_size_mb: null as number | null,
+    move_to: '',
+    set_category: '',
+  });
+  let draft = $state(blank());
   let recursive = $state(false);
 
   task.run(async () => {
@@ -36,13 +51,15 @@
   async function look() {
     done = null;
     restored = null;
-    preview = (await task.run(() => call<Preview>('organize.preview', { source, destination, auto }))) ?? null;
+    const key = JSON.stringify([source, destination, auto]);
+    const result = await task.run(() => call<Preview>('organize.preview', { source, destination, auto }));
+    previewed = result ? { ...result, key } : null;
     app.settings = await call('settings');
   }
 
   async function apply() {
-    done = (await task.run(() => call<NonNullable<typeof done>>('organize.apply', { hash: preview!.hash }))) ?? null;
-    preview = null;
+    done = (await task.run(() => call<NonNullable<typeof done>>('organize.apply', { hash: preview!.hash, source, destination, auto }))) ?? null;
+    previewed = null;
   }
 
   async function undo() {
@@ -57,17 +74,10 @@
 
   function addRule(event: SubmitEvent) {
     event.preventDefault();
-    saveRules([
-      ...rules,
-      {
-        name: draft.name,
-        enabled: true,
-        when: { name_contains: draft.contains || null, older_than_days: draft.older },
-        set_category: null,
-        move_to: draft.folder || null,
-      },
-    ]);
-    draft = { name: '', contains: '', older: null, folder: '' };
+    const { name, move_to, set_category, ...conditions } = $state.snapshot(draft);
+    const when = Object.fromEntries(Object.entries(conditions).map(([k, v]) => [k, v === '' ? null : v]));
+    saveRules([...rules, { name, enabled: true, when, set_category: set_category || null, move_to: move_to || null }]);
+    draft = blank();
   }
 
   async function setWatches(watches: NonNullable<typeof app.settings>['watches']) {
@@ -134,16 +144,34 @@
         checked={rule.enabled}
         onchange={() => saveRules(rules.map((r, n) => (n === i ? { ...r, enabled: !r.enabled } : r)))}
       />
-      <span>{rule.name} → {rule.move_to}</span>
+      <span>
+        {rule.name} → {rule.move_to ?? rule.set_category}
+        <span class="soft">{Object.entries(rule.when).filter(([, v]) => v !== null).map(([k, v]) => `${label('when', k)}: ${v}`).join(', ')}</span>
+      </span>
       <button onclick={() => saveRules(rules.filter((_, n) => n !== i))}>{t('rules.remove')}</button>
     </li>
   {/each}
 </ul>
 <form class="row" onsubmit={addRule}>
   <label class="field">{t('rules.name')}<input bind:value={draft.name} required /></label>
-  <label class="field">{t('rules.contains')}<input bind:value={draft.contains} /></label>
-  <label class="field">{t('rules.older')}<input type="number" min="0" bind:value={draft.older} /></label>
-  <label class="field">{t('rules.folder')}<input bind:value={draft.folder} required /></label>
+  <label class="field">{t('when.name_contains')}<input bind:value={draft.name_contains} /></label>
+  <label class="field">{t('when.name_matches')}<input bind:value={draft.name_matches} /></label>
+  <label class="field">{t('when.in_folder')}<input bind:value={draft.in_folder} /></label>
+  <label class="field">{t('when.category')}<input bind:value={draft.category} /></label>
+  <label class="field">
+    {t('when.tag')}
+    <select bind:value={draft.tag}>
+      <option value="">{t('filter.any')}</option>
+      <option value="screenshot">{t('tag.screenshot')}</option>
+      <option value="meme">{t('tag.meme')}</option>
+      <option value="large">{t('tag.large')}</option>
+    </select>
+  </label>
+  <label class="field">{t('when.older_than_days')}<input type="number" min="0" bind:value={draft.older_than_days} /></label>
+  <label class="field">{t('when.min_size_mb')}<input type="number" min="0" bind:value={draft.min_size_mb} /></label>
+  <label class="field">{t('when.max_size_mb')}<input type="number" min="0" bind:value={draft.max_size_mb} /></label>
+  <label class="field">{t('rules.folder')}<input bind:value={draft.move_to} required={!draft.set_category} /></label>
+  <label class="field">{t('rules.set_category')}<input bind:value={draft.set_category} /></label>
   <button style="align-self: end">{t('rules.add')}</button>
 </form>
 

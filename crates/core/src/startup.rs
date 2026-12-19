@@ -173,12 +173,11 @@ pub fn set_task_enabled(host: &dyn Host, id: &str, enabled: bool) -> io::Result<
     let task = tasks(host)?.into_iter().find(|t| t.id == id);
     let task = task.ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no such task"))?;
     let path = task.id.strip_suffix(&task.name).unwrap_or("\\");
-    let quote = |s: &str| s.replace('\'', "''");
     let verb = if enabled { "Enable" } else { "Disable" };
     let script = format!(
         "{verb}-ScheduledTask -TaskPath '{}' -TaskName '{}'",
-        quote(path),
-        quote(&task.name)
+        crate::system::quoted_for_powershell(path),
+        crate::system::quoted_for_powershell(&task.name)
     );
     host.output(
         POWERSHELL,

@@ -1,5 +1,6 @@
 //! A service over a temporary home with a few things to find.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -28,18 +29,18 @@ impl Host for NoHost {
 }
 
 #[derive(Default)]
-pub struct Memory(Mutex<Option<String>>);
+pub struct Memory(Mutex<BTreeMap<String, String>>);
 
 impl KeyStore for Memory {
-    fn get(&self) -> Result<Option<String>, reforged_app::AiError> {
-        Ok(self.0.lock().unwrap().clone())
+    fn get(&self, account: &str) -> Result<Option<String>, reforged_app::AiError> {
+        Ok(self.0.lock().unwrap().get(account).cloned())
     }
-    fn set(&self, key: &str) -> Result<(), reforged_app::AiError> {
-        *self.0.lock().unwrap() = Some(key.into());
+    fn set(&self, account: &str, key: &str) -> Result<(), reforged_app::AiError> {
+        self.0.lock().unwrap().insert(account.into(), key.into());
         Ok(())
     }
-    fn delete(&self) -> Result<(), reforged_app::AiError> {
-        *self.0.lock().unwrap() = None;
+    fn delete(&self, account: &str) -> Result<(), reforged_app::AiError> {
+        self.0.lock().unwrap().remove(account);
         Ok(())
     }
 }

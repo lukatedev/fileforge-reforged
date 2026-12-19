@@ -1,5 +1,6 @@
 <script lang="ts">
   import { call } from '../lib/api';
+  import Export from '../lib/Export.svelte';
   import Folder from '../lib/Folder.svelte';
   import PlanDialog, { type Plan } from '../lib/Plan.svelte';
   import Status from '../lib/Status.svelte';
@@ -17,9 +18,37 @@
     cancelled: boolean;
   };
   const task = new Task();
+  const categories = [
+    'Images', 'Videos', 'Audio', 'Documents', 'Spreadsheets', 'Presentations', 'Archives', 'Code', 'Databases', 'Executables', 'Fonts', 'CAD', 'System', 'eBooks', 'Subtitles', 'Configs', 'Scripts', 'Data', 'Others',
+  ];
   let root = $state('');
   let scan = $state<Scan | null>(null);
   let chosen = $state<string[]>([]);
+  type Found = {
+    matches: number;
+    categories: { name: string; size: number; count: number }[];
+    files: { path: string; size: number; level: string; category: string }[];
+    unreadable: string[];
+  };
+  let found = $state<Found | null>(null);
+  let filter = $state({
+    name: '',
+    extension: '',
+    category: '',
+    min_mb: null as number | null,
+    max_mb: null as number | null,
+    older_days: null as number | null,
+    level: null as string | null,
+    tag: '',
+  });
+  const listed = $derived(found?.files ?? scan?.largest ?? []);
+  const folders = $derived((scan?.children ?? []).filter((c) => c.folder));
+
+  async function search() {
+    const result = await task.run(() => call<Found>('files', { root: scan!.root, ...filter }));
+    found = result ?? null;
+    chosen = [];
+  }
   let plan = $state<Plan | null>(null);
 
   const blocks = $derived(treemap((scan?.children ?? []).filter((c) => c.size > 0).slice(0, 24)));
@@ -27,8 +56,9 @@
 
   async function run(folder = root) {
     root = folder;
-    const found = await task.run(() => call<Scan>('scan', { root: folder }));
-    scan = found ?? null;
+    const next = await task.run(() => call<Scan>('scan', { root: folder }));
+    scan = next ?? null;
+    found = null;
     chosen = [];
   }
 </script>
@@ -68,9 +98,76 @@
     {/each}
   </div>
   {#if scan.unreadable.length}<p>{t('common.unreadable', { count: scan.unreadable.length })}</p>{/if}
-  <h2>{t('space.largest')}</h2>
+  {#if folders.length}
+    <h2>{t('space.folders')}</h2>
+      <ul class="ledger">
+        {#each folders as folder (folder.path)}
+          <li>
+            <input type="checkbox" aria-label={folder.path} value={folder.path} disabled={folder.level === 'Protected'} bind:group={chosen} />
+            <span class="path">{folder.path}</span>
+            <span class="num">{size(folder.size)}</span>
+            <span class="soft">{label('level', folder.level)}</span>
+          </li>
+        {/each}
+      </ul>
+  {/if}
+
+  <h2>{t('space.find')}</h2>
+  <form
+    class="row"
+    onsubmit={(e) => {
+      e.preventDefault();
+      search();
+    }}
+  >
+    <label class="field">{t('filter.name')}<input bind:value={filter.name} /></label>
+    <label class="field">{t('filter.extension')}<input bind:value={filter.extension} /></label>
+    <label class="field">
+      {t('filter.category')}
+      <select bind:value={filter.category}>
+        <option value="">{t('filter.any')}</option>
+        {#each categories as name (name)}<option value={name}>{label('category', name)}</option>{/each}
+      </select>
+    </label>
+    <label class="field">{t('filter.min')}<input type="number" min="0" bind:value={filter.min_mb} /></label>
+    <label class="field">{t('filter.max')}<input type="number" min="0" bind:value={filter.max_mb} /></label>
+    <label class="field">{t('rules.older')}<input type="number" min="0" bind:value={filter.older_days} /></label>
+    <label class="field">
+      {t('filter.level')}
+      <select bind:value={filter.level}>
+        <option value={null}>{t('filter.any')}</option>
+        <option value="Review">{t('level.Review')}</option>
+        <option value="Protected">{t('level.Protected')}</option>
+      </select>
+    </label>
+    <label class="field">
+      {t('filter.tag')}
+      <select bind:value={filter.tag}>
+        <option value="">{t('filter.any')}</option>
+        <option value="screenshot">{t('tag.screenshot')}</option>
+        <option value="meme">{t('tag.meme')}</option>
+        <option value="large">{t('tag.large')}</option>
+      </select>
+    </label>
+    <button style="align-self: end" disabled={task.busy}>{t('filter.search')}</button>
+  </form>
+  {#if found}
+    <ul class="ledger">
+      {#each [...found.categories].sort((a, b) => b.size - a.size) as total (total.name)}
+        <li style="grid-template-columns: minmax(0, 1fr) 112px">
+          <span>{label('category', total.name)} ({total.count})</span>
+          <span class="num">
+            {size(total.size)}
+            <span class="share" style="width: {(100 * total.size) / Math.max(1, ...found.categories.map((c) => c.size))}%"></span>
+          </span>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+
+  <h2>{found ? t('space.matches', { count: found.matches }) : t('space.largest')}</h2>
   <ul class="ledger">
-    {#each scan.largest as file (file.path)}
+    {#each listed as file (file.path)}
       <li>
         <input
           type="checkbox"
@@ -92,6 +189,13 @@
       >{t('space.quarantine')}</button
     >
   </div>
+  <Export
+    root={scan.root}
+    reports={[
+      { kind: 'files.csv', label: 'space.export_csv' },
+      { kind: 'files.html', label: 'space.export_html' },
+    ]}
+  />
 {/if}
 
 {#if plan}

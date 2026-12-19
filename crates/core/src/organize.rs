@@ -204,15 +204,17 @@ impl Organizer {
 /// A plan that removes the empty folders under `root`.
 pub fn empty_folders(root: &Path, settings: &Settings, policy: &Policy) -> Result<Plan> {
     let root = resolved(root);
+    let mounts = mount_points();
     let mut empty = Vec::new();
     let mut pending = vec![root.clone()];
     while let Some(dir) = pending.pop() {
         let entries = std::fs::read_dir(&dir).map_err(|e| Error::Io(dir.clone(), e))?;
         let mut any = false;
-        for entry in entries.flatten() {
+        for entry in entries {
             any = true;
+            let entry = entry.map_err(|e| Error::Io(dir.clone(), e))?;
             let kind = entry.file_type().map_err(|e| Error::Io(entry.path(), e))?;
-            if kind.is_dir() {
+            if kind.is_dir() && !mounts.contains(&entry.path()) {
                 pending.push(entry.path());
             }
         }
@@ -222,7 +224,7 @@ pub fn empty_folders(root: &Path, settings: &Settings, policy: &Policy) -> Resul
         }
     }
     let requests = empty.into_iter().map(Request::delete).collect();
-    Plan::build(requests, policy, &mount_points())
+    Plan::build(requests, policy, &mounts)
 }
 
 /// Reverses everything a plan did, newest first. Occupied names get a new one.

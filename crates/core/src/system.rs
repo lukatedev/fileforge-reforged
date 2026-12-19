@@ -284,7 +284,7 @@ impl Host for RealHost {
                 ("/usr/bin/osascript", vec!["-e".into(), script])
             }
             Os::Windows => {
-                let quoted = helper.replace('\'', "''");
+                let quoted = quoted_for_powershell(helper);
                 let script = format!(
                     "$p = Start-Process -FilePath '{quoted}' -ArgumentList '{id}','--expect','{digest}' -Verb RunAs -Wait -PassThru; exit $p.ExitCode"
                 );
@@ -306,6 +306,16 @@ impl Host for RealHost {
     }
 }
 
+/// PowerShell treats the typographic quotes as quotes too.
+pub(crate) fn quoted_for_powershell(text: &str) -> String {
+    text.chars()
+        .flat_map(|c| match c {
+            '\'' | '\u{2018}'..='\u{201B}' => vec![c, c],
+            _ => vec![c],
+        })
+        .collect()
+}
+
 /// The helper installed next to this program. A writable one is never elevated.
 fn helper_path() -> io::Result<PathBuf> {
     let name = if cfg!(windows) {
@@ -318,7 +328,14 @@ fn helper_path() -> io::Result<PathBuf> {
     #[cfg(target_os = "linux")]
     {
         use std::os::unix::fs::MetadataExt;
-        if meta.uid() != 0 || meta.mode() & 0o022 != 0 {
+        let open = |m: &std::fs::Metadata| m.uid() != 0 || m.mode() & 0o022 != 0;
+        // A folder someone else can write to would let them swap the file.
+        if open(&meta)
+            || path
+                .ancestors()
+                .skip(1)
+                .any(|a| std::fs::metadata(a).map_or(true, |m| open(&m)))
+        {
             return Err(io::Error::other(
                 "this installation cannot run administrator actions",
             ));

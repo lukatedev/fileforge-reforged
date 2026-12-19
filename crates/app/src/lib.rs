@@ -40,7 +40,8 @@ pub(crate) struct State {
     /// The plan on screen. Applying takes it, so it cannot run twice.
     pub plan: Option<Plan>,
     pub organizer: Organizer,
-    pub organize: Option<reforged_core::Organize>,
+    /// Paths shown by the last scan or search; only these can be picked.
+    pub listed: std::collections::HashSet<PathBuf>,
     pub groups: Vec<reforged_core::Group>,
     pub prepared: Option<(reforged_advisor::external::Prepared, Vec<usize>)>,
     pub watch: Option<WatchService>,
@@ -144,9 +145,10 @@ impl Service {
             "scan" => self.scan(arg(params, "root")?),
             "scan.plan" => self.plan_paths(arg(params, "paths")?),
             "duplicates" => self.duplicates(arg(params, "root")?),
-            "duplicates.plan" => self.duplicates_plan(),
+            "duplicates.plan" => self.duplicates_plan(arg(params, "keep")?),
+            "files" => self.files(params),
             "organize.preview" => self.organize_preview(params),
-            "organize.apply" => self.organize_apply(arg(params, "hash")?),
+            "organize.apply" => self.organize_apply(params),
             "empty.plan" => self.empty_plan(arg(params, "root")?),
             "rules" => self
                 .rules()
@@ -166,10 +168,14 @@ impl Service {
             "programs" => self.programs(),
             "programs.uninstall" => self.uninstall(arg(params, "name")?),
             "history" => self.history(),
-            "restore" => self.restore(arg(params, "id")?, arg(params, "to")?),
+            "restore" => self.restore(arg(params, "id")?),
             "undo" => self.undo(arg(params, "plan")?),
             "purge" => self.purge(arg(params, "ids")?),
-            "export" => self.export(arg(params, "kind")?, arg(params, "to")?),
+            "export" => self.export(
+                arg(params, "kind")?,
+                arg(params, "to")?,
+                arg(params, "root")?,
+            ),
             "settings" => self.settings_view(),
             "settings.save" => self.save_settings(arg(params, "settings")?),
             "settings.reset" => self.save_settings(Default::default()),

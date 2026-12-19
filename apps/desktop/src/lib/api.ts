@@ -20,6 +20,18 @@ export async function pickFolder(): Promise<string | null> {
   return open({ directory: true });
 }
 
+export async function pickFile(): Promise<string | null> {
+  if (!isTauri()) return null;
+  const { open } = await import('@tauri-apps/plugin-dialog');
+  return open({ multiple: false });
+}
+
+export async function pickSave(name: string): Promise<string | null> {
+  if (!isTauri()) return null;
+  const { save } = await import('@tauri-apps/plugin-dialog');
+  return save({ defaultPath: name });
+}
+
 export async function notify(body: string) {
   if (!isTauri()) return;
   const native = await import('@tauri-apps/plugin-notification');

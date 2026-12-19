@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::plan::real_path;
 use crate::scan::device;
 use crate::{
-    Action, Cancel, Entry, Error, Item, Journal, Plan, Policy, Result, State, fingerprint,
+    Action, Cancel, Entry, Error, Item, Journal, Level, Plan, Policy, Result, State, fingerprint,
 };
 
 /// Points where an interruption or an I/O error can strike; tests inject them.
@@ -136,6 +136,12 @@ fn check(item: &Item, policy: &Policy, mounts: &[PathBuf]) -> std::result::Resul
     if now != item.fingerprint {
         return Err("changed since the plan was made".into());
     }
+    if item.action == Action::Delete
+        && item.level != Level::Safe
+        && !(now.is_dir && now.entries == 0)
+    {
+        return Err("only safe items can be deleted".into());
+    }
     if let Some(to) = &item.destination {
         if let Some(reason) = policy.protection(to) {
             return Err(format!("protected destination: {reason}"));
@@ -186,15 +192,20 @@ fn act(item: &Item, id: i64, journal: &Journal, hook: &mut Hook) -> Result<io::R
 /// A free slot in a quarantine on the same disk as the item.
 fn vault_slot(journal: &Journal, item: &Item, id: i64) -> io::Result<PathBuf> {
     let own = fs::metadata(journal.dir())?;
-    let vault = if device(&own) == item.fingerprint.device {
+    // Windows reports no device numbers, so there the drive letter tells disks apart.
+    let same_disk = match cfg!(windows) {
+        true => journal.dir().components().next() == item.path.components().next(),
+        false => device(&own) == item.fingerprint.device,
+    };
+    let vault = if same_disk {
         journal.dir().join("quarantine")
     } else {
-        // The highest folder of that disk that we can write to.
+        // The highest folder of that disk that is ours; never a shared one like /tmp.
         item.path
             .ancestors()
             .skip(1)
             .take_while(|a| fs::metadata(a).is_ok_and(|m| device(&m) == item.fingerprint.device))
-            .filter(|a| !fs::metadata(a).is_ok_and(|m| m.permissions().readonly()))
+            .filter(|a| fs::metadata(a).is_ok_and(|m| private(&m, &own)))
             .last()
             .map(|top| top.join(".fileforge-quarantine"))
             .ok_or_else(|| io::Error::other("no quarantine possible on that disk"))?
@@ -203,11 +214,30 @@ fn vault_slot(journal: &Journal, item: &Item, id: i64) -> io::Result<PathBuf> {
     let owner = blake3::hash(journal.dir().as_os_str().as_encoded_bytes()).to_hex();
     let slot = vault.join(format!("{id}-{}", &owner[..8]));
     fs::create_dir_all(&slot)?;
+    // Someone else must not be able to point the vault elsewhere.
+    let made = fs::symlink_metadata(&vault)?;
+    if !made.is_dir() || !private(&made, &own) {
+        return Err(io::Error::other("the quarantine folder is not ours"));
+    }
+    #[cfg(unix)]
+    fs::set_permissions(&vault, std::os::unix::fs::PermissionsExt::from_mode(0o700))?;
     let name = item
         .path
         .file_name()
         .ok_or_else(|| io::Error::other("no file name"))?;
     Ok(slot.join(name))
+}
+
+/// Writable by us and not open to everyone.
+#[cfg(unix)]
+fn private(folder: &fs::Metadata, own: &fs::Metadata) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    folder.uid() == own.uid() && folder.mode() & 0o002 == 0
+}
+
+#[cfg(not(unix))]
+fn private(folder: &fs::Metadata, _: &fs::Metadata) -> bool {
+    !folder.permissions().readonly()
 }
 
 pub(crate) fn exists(path: &Path) -> bool {

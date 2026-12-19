@@ -1,5 +1,6 @@
 <script lang="ts">
   import { call } from '../lib/api';
+  import Export from '../lib/Export.svelte';
   import Modal from '../lib/Modal.svelte';
   import Status from '../lib/Status.svelte';
   import { label, size, t, Task, when } from '../lib/state.svelte';
@@ -17,8 +18,6 @@
   };
   const task = new Task();
   let entries = $state<Entry[] | null>(null);
-  let saveAs = $state('');
-  let saved = $state('');
   let confirming = $state(false);
   const old = $derived(entries?.filter((e) => e.expired) ?? []);
 
@@ -26,7 +25,7 @@
   load();
 
   async function restore(id: number) {
-    await task.run(() => call('restore', { id, to: null }));
+    await task.run(() => call('restore', { id }));
     const error = task.error;
     await load();
     task.error = error;
@@ -59,17 +58,7 @@
     <div><button onclick={() => (confirming = true)}>{t('history.purge', { count: old.length })}</button></div>
   {/if}
   {#if entries.length}
-    <form
-      class="row"
-      onsubmit={async (e) => {
-        e.preventDefault();
-        saved = (await task.run(() => call<string>('export', { kind: 'history.csv', to: saveAs }))) ?? '';
-      }}
-    >
-      <label class="field">{t('history.path')}<input bind:value={saveAs} spellcheck="false" /></label>
-      <button disabled={!saveAs} style="align-self: end">{t('history.export')}</button>
-    </form>
-    {#if saved}<p role="status">{t('history.saved', { path: saved })}</p>{/if}
+    <Export reports={[{ kind: 'history.csv', label: 'history.export' }]} />
   {/if}
 {/if}
 

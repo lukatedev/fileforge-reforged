@@ -65,37 +65,47 @@ pub enum AiError {
 
 /// Where the key lives.
 pub trait KeyStore {
-    fn get(&self) -> Result<Option<String>, AiError>;
-    fn set(&self, key: &str) -> Result<(), AiError>;
-    fn delete(&self) -> Result<(), AiError>;
+    fn get(&self, account: &str) -> Result<Option<String>, AiError>;
+    fn set(&self, account: &str, key: &str) -> Result<(), AiError>;
+    fn delete(&self, account: &str) -> Result<(), AiError>;
+}
+
+impl AiSettings {
+    /// One key per server, so a key is never sent to a server it was not typed for.
+    pub fn key_account(&self) -> String {
+        let origin = reqwest::Url::parse(&self.url)
+            .map(|u| u.origin().ascii_serialization())
+            .unwrap_or_default();
+        format!("ai-api-key {:?} {origin}", self.provider)
+    }
 }
 
 pub struct Keychain;
 
 impl Keychain {
-    fn entry() -> Result<keyring::Entry, AiError> {
-        keyring::Entry::new("fileforge-reforged", "ai-api-key")
+    fn entry(account: &str) -> Result<keyring::Entry, AiError> {
+        keyring::Entry::new("fileforge-reforged", account)
             .map_err(|e| AiError::Keychain(e.to_string()))
     }
 }
 
 impl KeyStore for Keychain {
-    fn get(&self) -> Result<Option<String>, AiError> {
-        match Self::entry()?.get_password() {
+    fn get(&self, account: &str) -> Result<Option<String>, AiError> {
+        match Self::entry(account)?.get_password() {
             Ok(key) => Ok(Some(key)),
             Err(keyring::Error::NoEntry) => Ok(None),
             Err(e) => Err(AiError::Keychain(e.to_string())),
         }
     }
 
-    fn set(&self, key: &str) -> Result<(), AiError> {
-        Self::entry()?
+    fn set(&self, account: &str, key: &str) -> Result<(), AiError> {
+        Self::entry(account)?
             .set_password(key)
             .map_err(|e| AiError::Keychain(e.to_string()))
     }
 
-    fn delete(&self) -> Result<(), AiError> {
-        match Self::entry()?.delete_credential() {
+    fn delete(&self, account: &str) -> Result<(), AiError> {
+        match Self::entry(account)?.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
             Err(e) => Err(AiError::Keychain(e.to_string())),
         }

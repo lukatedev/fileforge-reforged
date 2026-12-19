@@ -213,13 +213,22 @@ impl Profiles {
         std::fs::remove_file(&file).map_err(|e| Error::Io(file, e))
     }
 
+    /// Never replaces an existing file.
     pub fn export(&self, name: &str, to: &Path) -> Result<()> {
-        write(to, &read::<Profile>(&self.file(name))?)
+        let io = |e| Error::Io(to.into(), e);
+        let profile = read::<Profile>(&self.file(name))?;
+        let bytes = serde_json::to_vec_pretty(&profile).map_err(|e| io(e.into()))?;
+        let mut file = std::fs::File::create_new(to).map_err(io)?;
+        std::io::Write::write_all(&mut file, &bytes).map_err(io)
     }
 
     /// Returns the name of the imported profile.
     pub fn import(&self, from: &Path) -> Result<String> {
-        let profile: Profile = read(from)?;
+        let mut profile: Profile = read(from)?;
+        // A file from someone else must not make anything move on its own.
+        profile.settings.watches.clear();
+        profile.settings.duplicates_folder = None;
+        profile.settings.move_duplicates = false;
         self.save(&profile.name, &profile.settings)?;
         Ok(profile.name)
     }

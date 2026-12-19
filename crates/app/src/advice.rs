@@ -68,7 +68,8 @@ impl Service {
             .iter()
             .map(|s| json!({ "name": s.name, "description": s.description, "body": s.body }))
             .collect();
-        let key = self.keys.get().map(|k| k.is_some()).map_err(text);
+        let account = self.ai_settings().key_account();
+        let key = self.keys.get(&account).map(|k| k.is_some()).map_err(text);
         Ok(json!({
             "settings": self.ai_settings(),
             "base": reforged_advisor::prompt::BASE,
@@ -86,9 +87,10 @@ impl Service {
     }
 
     pub(crate) fn set_key(&self, key: String) -> Result {
+        let account = self.ai_settings().key_account();
         match key.trim() {
-            "" => self.keys.delete(),
-            key => self.keys.set(key),
+            "" => self.keys.delete(&account),
+            key => self.keys.set(&account, key),
         }
         .map_err(text)?;
         self.ai()
@@ -106,7 +108,8 @@ impl Service {
             return Err("choose another skill name".into());
         }
         let target = self.data().join("skills").join(name);
-        std::fs::create_dir_all(&target).map_err(text)?;
+        std::fs::create_dir_all(self.data().join("skills")).map_err(text)?;
+        std::fs::create_dir(&target).map_err(|_| "a skill with that name is already imported")?;
         std::fs::copy(folder.join("SKILL.md"), target.join("SKILL.md")).map_err(text)?;
         self.ai()
     }
@@ -119,6 +122,9 @@ impl Service {
             ids.iter()
                 .filter_map(|&id| {
                     let f = state.findings.get(id)?;
+                    if f.level == reforged_core::Level::Protected {
+                        return None;
+                    }
                     let item = Item {
                         path: f.path.clone(),
                         is_dir: f.path.is_dir(),
@@ -160,7 +166,8 @@ impl Service {
             .prepared
             .take()
             .ok_or("preview the request first")?;
-        let key = self.keys.get().map_err(text)?;
+        let account = self.ai_settings().key_account();
+        let key = self.keys.get(&account).map_err(text)?;
         let answer = send(&prepared, key, &self.begin()).map_err(text)?;
         let state = self.state();
         let opinions: Vec<Value> = answer
