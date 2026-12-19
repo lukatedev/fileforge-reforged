@@ -47,3 +47,7 @@ Accepted as a limit: system commands (Docker, Flatpak, Homebrew, Recycle Bin) ar
 README in English and Spanish, guides, Release workflow, installers built and then installed and started on separate clean runners (.deb, AppImage, .rpm in a Fedora container, NSIS, two .dmg). The README build and command line examples run in CI.
 
 Not tried on real Windows or macOS computers. Admin actions, the external AI against a real provider, and the unsigned-installer warnings were not exercised.
+
+## 0.1.0 published
+
+`RELEASE_CHECK: PASS v0.1.0`. The first draft carried two packaging tools as extra assets; they were removed and `SHA256SUMS` rewritten before publishing, and the workflow now collects only the app's installers.

@@ -45,7 +45,7 @@ jobs:
         # GitHub turns spaces in asset names into dots, so none are left.
         run: |
           mkdir out
-          find target/${{ matrix.target }}/release/bundle -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*-setup.exe' -o -name '*.dmg' \) -print0 |
+          find target/${{ matrix.target }}/release/bundle -type f -name 'FileForge*' \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*-setup.exe' -o -name '*.dmg' \) -print0 |
             while IFS= read -r -d '' file; do
               name=$(basename "$file")
               cp "$file" "out/${name// /-}"
