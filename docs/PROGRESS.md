@@ -41,3 +41,9 @@ Status: `cargo xtask verify` PASS locally. The Linux package was built and start
 A clean-context review found no critical issue, 3 high, 4 medium and 11 low. Fixed: all high (imported profiles starting a watcher, profile export replacing files, test bridge open to any web page), the medium ones on stale previews, the API key following a changed address and the shared quarantine folder, and the low ones. Window features it listed as missing are now there.
 
 Accepted as a limit: system commands (Docker, Flatpak, Homebrew, Recycle Bin) are confirmed by what kind of data they remove, not item by item.
+
+## Phase 7: publishing
+
+README in English and Spanish, guides, Release workflow, installers built and then installed and started on separate clean runners (.deb, AppImage, .rpm in a Fedora container, NSIS, two .dmg). The README build and command line examples run in CI.
+
+Not tried on real Windows or macOS computers. Admin actions, the external AI against a real provider, and the unsigned-installer warnings were not exercised.

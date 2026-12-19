@@ -53,6 +53,19 @@ jobs:
         run: |
           awk '/^```sh$/ {on=1; next} /^```/ {on=0} on' README.md | sed "s#^git clone .*#git clone --depth 1 \"file://$GITHUB_WORKSPACE\" fileforge-reforged#" > "$RUNNER_TEMP/readme.sh"
           cd "$RUNNER_TEMP" && bash -ex readme.sh
+      - name: Run the README command line examples
+        # A throwaway home, so only files made here can be touched.
+        run: |
+          export HOME="$RUNNER_TEMP/home"
+          mkdir -p "$HOME/Downloads" && echo old > "$HOME/Downloads/old-video.mp4"
+          export PATH="$RUNNER_TEMP/fileforge-reforged/target/release:$PATH"
+          cd "$HOME"
+          fileforge scan ~/Downloads
+          fileforge cleanup
+          fileforge plan ~/Downloads/old-video.mp4 --out plan.json
+          fileforge apply plan.json --confirm "$(jq -r .hash plan.json)"
+          test ! -e ~/Downloads/old-video.mp4
+          fileforge restore
   containers:
     strategy:
       fail-fast: false
