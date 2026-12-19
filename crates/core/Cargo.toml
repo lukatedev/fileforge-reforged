@@ -8,6 +8,10 @@ publish.workspace = true
 
 [dependencies]
 blake3 = "1.8"
+glob = "0.3"
+notify = "9"
+same-file = "1"
+toml.workspace = true
 jwalk = "0.9"
 rusqlite = { version = "0.44", features = ["bundled"] }
 serde.workspace = true

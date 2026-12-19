@@ -3,8 +3,8 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use reforged_core::{
-    Action, Journal, Level, Plan, Policy, Request, ScanOptions, Status, apply, fingerprint,
-    mount_points, recover, restore, scan,
+    Journal, Level, Plan, Policy, Request, ScanOptions, Status, apply, fingerprint, mount_points,
+    recover, restore, scan,
 };
 
 #[derive(Parser)]
@@ -109,13 +109,7 @@ fn run(command: Command) -> Result<bool> {
         Command::Plan { paths, out } => {
             let requests = paths
                 .into_iter()
-                .map(|path| {
-                    Ok(Request {
-                        path: std::path::absolute(path)?,
-                        action: Action::Quarantine,
-                        level: Level::Review,
-                    })
-                })
+                .map(|path| std::path::absolute(path).map(Request::quarantine))
                 .collect::<std::io::Result<_>>()?;
             let plan = Plan::build(requests, &policy, &mounts)?;
             std::fs::write(&out, serde_json::to_vec_pretty(&plan)?)?;

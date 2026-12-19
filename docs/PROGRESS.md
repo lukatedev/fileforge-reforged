@@ -11,3 +11,9 @@ Status: closed. `cargo xtask verify` PASS.
 `core`: scan, policy, plan with confirmed hash, journal, quarantine, restore, recovery. CLI: scan, explain, plan, apply, restore. Criteria A01-A08.
 
 Status: closed. `cargo xtask verify` PASS locally; see CI for Windows and macOS.
+
+## Phase 2: FileForge features
+
+Categories catalog, filters, tags, exclusions, rules, organizer with undo, empty folders, duplicates, watcher, settings and profiles, CSV and HTML export. R01-R15.
+
+Status: closed. `cargo xtask verify` PASS locally; see CI for Windows and macOS.

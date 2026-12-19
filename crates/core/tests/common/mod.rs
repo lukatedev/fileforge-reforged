@@ -60,8 +60,10 @@ pub fn requests(items: &[(&Path, Action)]) -> Vec<Request> {
             action: *action,
             level: match action {
                 Action::Delete => Level::Safe,
-                Action::Quarantine => Level::Review,
+                _ => Level::Review,
             },
+            destination: None,
+            keeper: None,
         })
         .collect()
 }

@@ -217,6 +217,7 @@ fn a05_an_interruption_at_any_journal_step_loses_nothing() {
                 &b.policy,
                 &[],
                 &journal,
+                &Default::default(),
                 &mut interrupted(step),
             )
         }));
@@ -336,6 +337,7 @@ fn a07_errors_give_a_correct_partial_result() {
         &b.policy,
         &[],
         &journal,
+        &Default::default(),
         &mut |step, path| match (step, path.file_name().and_then(|n| n.to_str())) {
             (Step::Act, Some("full")) => Err(io::ErrorKind::StorageFull.into()),
             (Step::Act, Some("denied")) => Err(io::ErrorKind::PermissionDenied.into()),

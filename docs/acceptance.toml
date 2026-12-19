@@ -1,6 +1,6 @@
 # Maps every acceptance criterion to its tests. `phase` is the last phase closed:
 # criteria due up to it must pass, later ones are reported as PENDING.
-phase = 1
+phase = 2
 
 [criteria]
 A01 = { phase = 1, tests = ["a01_nothing_runs_without_the_confirmed_hash"] }
@@ -25,18 +25,18 @@ A19 = { phase = 5, tests = [] }
 A20 = { phase = 5, tests = [] }
 A21 = { phase = 5, tests = [] }
 A22 = { phase = 5, tests = [] }
-R01 = { phase = 5, tests = [] }
-R02 = { phase = 5, tests = [] }
-R03 = { phase = 5, tests = [] }
-R04 = { phase = 5, tests = [] }
-R05 = { phase = 5, tests = [] }
-R06 = { phase = 5, tests = [] }
-R07 = { phase = 5, tests = [] }
-R08 = { phase = 5, tests = [] }
-R09 = { phase = 5, tests = [] }
-R10 = { phase = 5, tests = [] }
-R11 = { phase = 5, tests = [] }
-R12 = { phase = 5, tests = [] }
-R13 = { phase = 5, tests = [] }
-R14 = { phase = 5, tests = [] }
-R15 = { phase = 5, tests = [] }
+R01 = { phase = 2, tests = ["r01_everything_that_enters_quarantine_can_be_restored"] }
+R02 = { phase = 2, tests = ["r02_a_lost_listener_does_not_affect_the_operation"] }
+R03 = { phase = 2, tests = ["r03_copy_watcher_makes_one_copy_per_new_file"] }
+R04 = { phase = 2, tests = ["r04_organizing_twice_changes_nothing"] }
+R05 = { phase = 2, tests = ["r05_undo_keeps_a_newer_file_and_the_old_one"] }
+R06 = { phase = 2, tests = ["r06_move_to_places_the_file_in_that_folder"] }
+R07 = { phase = 2, tests = ["r07_moving_duplicates_needs_a_destination"] }
+R08 = { phase = 2, tests = ["r08_cancelling_a_large_scan_ends_quickly"] }
+R09 = { phase = 2, tests = ["r09_auto_in_copy_mode_leaves_the_source_alone_and_records_everything"] }
+R10 = { phase = 2, tests = ["r10_changing_the_folder_drops_the_previous_plan"] }
+R11 = { phase = 2, tests = ["r11_stop_really_stops"] }
+R12 = { phase = 2, tests = ["r12_reset_restores_every_initial_value"] }
+R13 = { phase = 2, tests = ["r13_file_names_are_text_in_reports"] }
+R14 = { phase = 2, tests = ["r14_duplicates_use_the_saved_settings"] }
+R15 = { phase = 2, tests = ["r15_the_watcher_outlives_the_screen_and_can_be_stopped"] }

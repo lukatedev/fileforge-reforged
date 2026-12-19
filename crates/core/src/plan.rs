@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
@@ -9,9 +9,11 @@ use crate::{Error, Level, Policy, Result};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Action {
-    /// Gone for good. Only for regenerable content.
+    /// Gone for good. Only for regenerable content and empty folders.
     Delete,
     Quarantine,
+    Move,
+    Copy,
 }
 
 /// What must still be true when the action runs.
@@ -31,6 +33,10 @@ pub struct Item {
     pub action: Action,
     pub level: Level,
     pub fingerprint: Fingerprint,
+    /// Where a move or copy puts it.
+    pub destination: Option<PathBuf>,
+    /// The identical file that stays, for duplicates.
+    pub keeper: Option<PathBuf>,
 }
 
 pub struct Request {
@@ -38,6 +44,41 @@ pub struct Request {
     pub action: Action,
     /// The level the catalog gave it; the policy can only make it stricter.
     pub level: Level,
+    pub destination: Option<PathBuf>,
+    pub keeper: Option<PathBuf>,
+}
+
+impl Request {
+    fn new(path: impl Into<PathBuf>, action: Action, level: Level) -> Self {
+        Self {
+            path: path.into(),
+            action,
+            level,
+            destination: None,
+            keeper: None,
+        }
+    }
+
+    pub fn delete(path: impl Into<PathBuf>) -> Self {
+        Self::new(path, Action::Delete, Level::Safe)
+    }
+
+    pub fn quarantine(path: impl Into<PathBuf>) -> Self {
+        Self::new(path, Action::Quarantine, Level::Review)
+    }
+
+    pub fn move_to(path: impl Into<PathBuf>, destination: impl Into<PathBuf>) -> Self {
+        let mut request = Self::new(path, Action::Move, Level::Review);
+        request.destination = Some(destination.into());
+        request
+    }
+
+    pub fn copy_to(path: impl Into<PathBuf>, destination: impl Into<PathBuf>) -> Self {
+        Self {
+            action: Action::Copy,
+            ..Self::move_to(path, destination)
+        }
+    }
 }
 
 /// Immutable once built: the hash covers every field of every item.
@@ -74,6 +115,20 @@ pub(crate) fn real_path(path: &Path) -> Result<PathBuf> {
     // Windows canonical paths carry a verbatim prefix that other tools reject.
     let text = parent.to_str().and_then(|s| s.strip_prefix(r"\\?\"));
     Ok(text.map(PathBuf::from).unwrap_or(parent).join(name))
+}
+
+/// Resolves the part of a destination that already exists.
+fn real_destination(path: &Path) -> Result<PathBuf> {
+    let existing = path.ancestors().skip(1).find(|a| a.exists());
+    let Some(existing) = existing else {
+        return Err(Error::Unsupported(path.into(), "no such destination"));
+    };
+    let rest = path
+        .strip_prefix(existing)
+        .map_err(|_| Error::Unsupported(path.into(), "bad destination"))?;
+    let canonical = std::fs::canonicalize(existing).map_err(|e| Error::Io(path.into(), e))?;
+    let text = canonical.to_str().and_then(|s| s.strip_prefix(r"\\?\"));
+    Ok(text.map(PathBuf::from).unwrap_or(canonical).join(rest))
 }
 
 /// Walks a target and refuses it if anything inside is protected, mounted or elsewhere.
@@ -132,6 +187,7 @@ pub fn fingerprint(path: &Path, policy: &Policy, mounts: &[PathBuf]) -> Result<F
 impl Plan {
     pub fn build(requests: Vec<Request>, policy: &Policy, mounts: &[PathBuf]) -> Result<Self> {
         let mut items: Vec<Item> = Vec::new();
+        let mut sources: BTreeSet<PathBuf> = BTreeSet::new();
         for request in requests {
             // Checked as written first, so "..", case and Unicode tricks fail before any I/O.
             if let Some(reason) = policy.protection(&request.path) {
@@ -148,21 +204,51 @@ impl Plan {
             if level == Level::Protected {
                 return Err(Error::Protected(path, "protected by rule"));
             }
-            if request.action == Action::Delete && level != Level::Safe {
-                return Err(Error::Unsupported(path, "only safe items can be deleted"));
-            }
-            if items
-                .iter()
-                .any(|i| i.path.starts_with(&path) || path.starts_with(&i.path))
-            {
+            // Paths sort component-wise, so descendants follow their parent directly.
+            let below = sources
+                .range(path.clone()..)
+                .next()
+                .is_some_and(|p| p.starts_with(&path));
+            if below || path.ancestors().any(|a| sources.contains(a)) {
                 return Err(Error::Unsupported(path, "overlaps another item"));
             }
             let fingerprint = fingerprint(&path, policy, mounts)?;
+            let empty_dir = fingerprint.is_dir && fingerprint.entries == 0;
+            let action = request.action;
+            if action == Action::Delete && level != Level::Safe && !empty_dir {
+                return Err(Error::Unsupported(path, "only safe items can be deleted"));
+            }
+            if matches!(action, Action::Move | Action::Copy) != request.destination.is_some() {
+                return Err(Error::Unsupported(path, "moving needs a destination"));
+            }
+            if action == Action::Copy && fingerprint.is_dir {
+                return Err(Error::Unsupported(path, "only files are copied"));
+            }
+            let destination = match request.destination {
+                None => None,
+                Some(to) => {
+                    if let Some(reason) = policy.protection(&to) {
+                        return Err(Error::Protected(to, reason));
+                    }
+                    let to = real_destination(&to)?;
+                    if let Some(reason) = policy.protection(&to) {
+                        return Err(Error::Protected(to, reason));
+                    }
+                    if to.starts_with(&path) || to.to_str().is_none() {
+                        return Err(Error::Unsupported(to, "destination inside its source"));
+                    }
+                    Some(to)
+                }
+            };
+            let keeper = request.keeper.map(|k| real_path(&k)).transpose()?;
+            sources.insert(path.clone());
             items.push(Item {
                 path,
-                action: request.action,
+                action,
                 level,
                 fingerprint,
+                destination,
+                keeper,
             });
         }
         let hash = Self::digest(&items);
@@ -172,6 +258,10 @@ impl Plan {
     fn digest(items: &[Item]) -> String {
         let bytes = serde_json::to_vec(items).expect("plan items are serializable");
         blake3::hash(&bytes).to_hex().to_string()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.items.is_empty()
     }
 
     pub fn items(&self) -> &[Item] {

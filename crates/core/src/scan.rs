@@ -88,6 +88,15 @@ pub fn mount_points() -> Vec<PathBuf> {
 
 /// Streams the tree under `root` without following links or leaving its device.
 pub fn scan(root: &Path, options: &ScanOptions) -> crate::Result<Summary> {
+    walk(root, options, &mut |_, _| {})
+}
+
+/// `scan` that also hands every file to `visit`.
+pub fn walk(
+    root: &Path,
+    options: &ScanOptions,
+    visit: &mut dyn FnMut(&Path, &std::fs::Metadata),
+) -> crate::Result<Summary> {
     let meta = std::fs::metadata(root).map_err(|e| crate::Error::Io(root.into(), e))?;
     let root_device = device(&meta);
     let mut skip: HashSet<PathBuf> = options.skip.iter().cloned().collect();
@@ -158,7 +167,10 @@ pub fn scan(root: &Path, options: &ScanOptions) -> crate::Result<Summary> {
             continue;
         }
         let size = match std::fs::symlink_metadata(&path) {
-            Ok(m) => m.len(),
+            Ok(m) => {
+                visit(&path, &m);
+                m.len()
+            }
             Err(e) => {
                 summary.errors.push(ScanError {
                     path,

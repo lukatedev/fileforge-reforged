@@ -3,7 +3,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
-use crate::{Action, Result};
+use crate::{Action, Item, Result};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum State {
@@ -42,13 +42,35 @@ impl State {
     }
 }
 
+const ACTIONS: [(Action, &str); 4] = [
+    (Action::Delete, "delete"),
+    (Action::Quarantine, "quarantine"),
+    (Action::Move, "move"),
+    (Action::Copy, "copy"),
+];
+
+pub(crate) fn action_name(action: Action) -> &'static str {
+    ACTIONS
+        .iter()
+        .find(|(a, _)| *a == action)
+        .map_or("delete", |(_, n)| n)
+}
+
+/// An unknown name reads as a delete, which is never restored or acted on.
+fn parse_action(name: &str) -> Action {
+    ACTIONS
+        .iter()
+        .find(|(_, n)| *n == name)
+        .map_or(Action::Delete, |(a, _)| *a)
+}
+
 #[derive(Clone, Debug)]
 pub struct Entry {
     pub id: i64,
     pub plan: String,
     pub action: Action,
     pub source: PathBuf,
-    /// Where the item sits in quarantine, or where it was restored from.
+    /// Where the item went: quarantine slot, move or copy destination.
     pub stored: Option<PathBuf>,
     /// Alternative restore destination, while or after restoring.
     pub target: Option<PathBuf>,
@@ -71,7 +93,8 @@ impl Journal {
         let dir = std::fs::canonicalize(dir).map_err(|e| crate::Error::Io(dir.into(), e))?;
         let db = Connection::open(dir.join("journal.sqlite"))?;
         db.execute_batch(
-            "PRAGMA journal_mode = WAL;
+            "PRAGMA busy_timeout = 5000;
+             PRAGMA journal_mode = WAL;
              PRAGMA synchronous = FULL;
              CREATE TABLE IF NOT EXISTS entry (
                  id INTEGER PRIMARY KEY,
@@ -93,23 +116,21 @@ impl Journal {
         &self.dir
     }
 
-    pub(crate) fn begin(
-        &self,
-        plan: &str,
-        action: Action,
-        source: &Path,
-        size: u64,
-    ) -> Result<i64> {
+    pub(crate) fn begin(&self, plan: &str, item: &Item) -> Result<i64> {
         let created = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());
-        let action = match action {
-            Action::Delete => "delete",
-            Action::Quarantine => "quarantine",
-        };
+        let stored = item.destination.as_deref().map(Path::to_string_lossy);
         self.db.execute(
-            "INSERT INTO entry (plan, action, source, size, state, created) VALUES (?1, ?2, ?3, ?4, 'pending', ?5)",
-            params![plan, action, source.to_string_lossy(), size as i64, created as i64],
+            "INSERT INTO entry (plan, action, source, stored, size, state, created) VALUES (?1, ?2, ?3, ?4, ?5, 'pending', ?6)",
+            params![
+                plan,
+                action_name(item.action),
+                item.path.to_string_lossy(),
+                stored,
+                item.fingerprint.size as i64,
+                created as i64
+            ],
         )?;
         Ok(self.db.last_insert_rowid())
     }
@@ -145,11 +166,7 @@ impl Journal {
         Ok(Entry {
             id: row.get(0)?,
             plan: row.get(1)?,
-            action: if row.get::<_, String>(2)? == "delete" {
-                Action::Delete
-            } else {
-                Action::Quarantine
-            },
+            action: parse_action(&row.get::<_, String>(2)?),
             source: path(3)?.unwrap_or_default(),
             stored: path(4)?,
             target: path(5)?,

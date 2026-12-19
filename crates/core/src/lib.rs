@@ -2,16 +2,30 @@
 //! No UI and no network.
 
 mod apply;
+mod duplicates;
+pub mod export;
+mod files;
 mod journal;
+mod organize;
 mod plan;
 mod policy;
+mod rules;
 mod scan;
+mod settings;
+mod watch;
+
+pub use duplicates::{DuplicateFinder, Group, resolve};
+pub use files::{Catalog, Exclusions, FileInfo, Filter, OTHERS, Tags, collect};
+pub use organize::{Organize, Organizer, Preview, empty_folders, preview, undo};
+pub use rules::{Conditions, Rule};
+pub use settings::{Conflicts, Keep, Language, Mode, Profiles, Settings, Theme, Watch};
+pub use watch::{WatchService, WatchStatus};
 
 pub use apply::{Outcome, Report, Status, Step, apply, apply_with, recover, restore, restore_with};
 pub use journal::{Entry, Journal, State};
 pub use plan::{Action, Fingerprint, Item, Plan, Request, fingerprint};
 pub use policy::{Level, Policy, normalize};
-pub use scan::{Cancel, Child, ScanError, ScanOptions, Summary, mount_points, scan};
+pub use scan::{Cancel, Child, ScanError, ScanOptions, Summary, mount_points, scan, walk};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
