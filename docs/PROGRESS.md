@@ -3,3 +3,11 @@
 ## Phase 0: base
 
 Workspace, `cargo xtask verify`, `release-check`, CI for three systems, `SPEC.md`.
+
+Status: closed. `cargo xtask verify` PASS.
+
+## Phase 1: engine
+
+`core`: scan, policy, plan with confirmed hash, journal, quarantine, restore, recovery. CLI: scan, explain, plan, apply, restore. Criteria A01-A08.
+
+Status: closed. `cargo xtask verify` PASS locally; see CI for Windows and macOS.

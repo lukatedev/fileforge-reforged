@@ -1,16 +1,16 @@
 # Maps every acceptance criterion to its tests. `phase` is the last phase closed:
 # criteria due up to it must pass, later ones are reported as PENDING.
-phase = 0
+phase = 1
 
 [criteria]
-A01 = { phase = 1, tests = [] }
-A02 = { phase = 1, tests = [] }
-A03 = { phase = 1, tests = [] }
-A04 = { phase = 1, tests = [] }
-A05 = { phase = 1, tests = [] }
-A06 = { phase = 1, tests = [] }
-A07 = { phase = 1, tests = [] }
-A08 = { phase = 1, tests = [] }
+A01 = { phase = 1, tests = ["a01_nothing_runs_without_the_confirmed_hash"] }
+A02 = { phase = 1, tests = ["a02_links_and_mounts_do_not_lead_outside"] }
+A03 = { phase = 1, tests = ["a03_changed_items_are_skipped"] }
+A04 = { phase = 1, tests = ["a04_protected_paths_are_rejected_in_every_spelling"] }
+A05 = { phase = 1, tests = ["a05_an_interruption_at_any_journal_step_loses_nothing"] }
+A06 = { phase = 1, tests = ["a06_quarantine_and_restore_keep_content_dates_and_permissions"] }
+A07 = { phase = 1, tests = ["a07_errors_give_a_correct_partial_result"] }
+A08 = { phase = 1, tests = ["a08_scanning_200k_files_stays_under_300_mb"] }
 A09 = { phase = 3, tests = [] }
 A10 = { phase = 3, tests = [] }
 A11 = { phase = 3, tests = [] }
