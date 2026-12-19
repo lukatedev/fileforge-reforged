@@ -10,10 +10,7 @@ impl Service {
         if self.os == Os::Windows {
             entries.extend(startup::tasks(self.host.as_ref()).map_err(text)?);
             #[cfg(windows)]
-            entries.extend(
-                startup::registry::entries(&startup::registry::Keys::current_user())
-                    .map_err(text)?,
-            );
+            entries.extend(startup::registry::entries(&startup::registry::USER).map_err(text)?);
         }
         let rows: Vec<Value> = entries
             .iter()
@@ -28,12 +25,10 @@ impl Service {
                 startup::set_task_enabled(self.host.as_ref(), &id, enabled).map_err(text)?
             }
             #[cfg(windows)]
-            Some("registry") => startup::registry::set_enabled(
-                &startup::registry::Keys::current_user(),
-                &id,
-                enabled,
-            )
-            .map_err(text)?,
+            Some("registry") => {
+                startup::registry::set_enabled(&startup::registry::USER, &id, enabled)
+                    .map_err(text)?
+            }
             _ => startup::set_file_enabled(&self.env, self.os, &id, enabled).map_err(text)?,
         }
         self.startup()
