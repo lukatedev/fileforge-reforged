@@ -70,13 +70,16 @@ pub fn requests(items: &[(&Path, Action)]) -> Vec<Request> {
 
 /// A symlink on Unix, a junction on Windows (needs no privilege).
 pub fn link_dir(target: &Path, link: &Path) {
+    // mklink rejects forward slashes.
+    let target: PathBuf = target.components().collect();
+    let link: PathBuf = link.components().collect();
     #[cfg(unix)]
-    std::os::unix::fs::symlink(target, link).unwrap();
+    std::os::unix::fs::symlink(&target, &link).unwrap();
     #[cfg(windows)]
     {
         let status = std::process::Command::new("cmd")
             .args(["/C", "mklink", "/J"])
-            .args([link, target])
+            .args([&link, &target])
             .status()
             .unwrap();
         assert!(status.success());
