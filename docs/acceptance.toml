@@ -1,6 +1,6 @@
 # Maps every acceptance criterion to its tests. `phase` is the last phase closed:
 # criteria due up to it must pass, later ones are reported as PENDING.
-phase = 4
+phase = 5
 
 [criteria]
 A01 = { phase = 1, tests = ["a01_nothing_runs_without_the_confirmed_hash"] }
@@ -21,10 +21,10 @@ A15 = { phase = 4, tests = ["a15_the_local_model_never_calls_a_protected_path_cl
 A16 = { phase = 4, tests = ["a16_hostile_names_and_skills_do_not_change_the_policy"] }
 A17 = { phase = 4, tests = ["a17_nothing_connects_while_the_external_ai_is_off"] }
 A18 = { phase = 4, tests = ["a18_the_api_key_appears_nowhere_but_the_request_header"] }
-A19 = { phase = 5, tests = [] }
-A20 = { phase = 5, tests = [] }
-A21 = { phase = 5, tests = [] }
-A22 = { phase = 5, tests = [] }
+A19 = { phase = 5, tests = ["a19_analyze_review_clean_and_restore", "a19_a20_analyze_review_clean_and_restore_with_the_keyboard_alone"] }
+A20 = { phase = 5, tests = ["a20_a21_every_screen_en_light", "a20_a21_every_screen_en_dark", "a20_a21_every_screen_es_light", "a20_a21_every_screen_es_dark", "a19_a20_analyze_review_clean_and_restore_with_the_keyboard_alone"] }
+A21 = { phase = 5, tests = ["a20_a21_every_screen_en_light", "a20_a21_every_screen_en_dark", "a20_a21_every_screen_es_light", "a20_a21_every_screen_es_dark"] }
+A22 = { phase = 5, tests = [], ci = ["installed"] }
 R01 = { phase = 2, tests = ["r01_everything_that_enters_quarantine_can_be_restored"] }
 R02 = { phase = 2, tests = ["r02_a_lost_listener_does_not_affect_the_operation"] }
 R03 = { phase = 2, tests = ["r03_copy_watcher_makes_one_copy_per_new_file"] }

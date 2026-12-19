@@ -1,0 +1,12 @@
+{
+  "identifier": "default",
+  "description": "The window may pick folders and notify; everything else goes through one command.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "dialog:allow-open",
+    "notification:default"
+  ]
+}

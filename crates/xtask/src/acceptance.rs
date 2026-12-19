@@ -14,7 +14,7 @@ pub struct Manifest {
 #[derive(Deserialize)]
 pub struct Criterion {
     pub phase: u8,
-    /// Test function names, run by `cargo test`.
+    /// Test function names from `cargo test`, or browser test titles as `snake_case`.
     #[serde(default)]
     pub tests: Vec<String>,
     /// CI jobs that prove what cannot run on this machine.
@@ -52,16 +52,13 @@ fn parse_line(line: &str) -> Option<(&str, Outcome)> {
     Some((name.rsplit("::").next()?, outcome))
 }
 
-fn run_tests() -> Result<(BTreeMap<String, Outcome>, bool), String> {
-    println!("== cargo test --workspace");
-    let mut child = Command::new("cargo")
-        .args(["test", "--workspace", "--locked", "--no-fail-fast"])
-        .current_dir(crate::root())
+/// Runs one test command, echoing it and collecting libtest-style result lines.
+fn collect(command: &mut Command, results: &mut BTreeMap<String, Outcome>) -> Result<bool, String> {
+    let mut child = command
         .stdout(Stdio::piped())
         .spawn()
-        .map_err(|e| format!("cargo test: {e}"))?;
-    let mut results = BTreeMap::new();
-    let stdout = child.stdout.take().ok_or("cargo test: no stdout")?;
+        .map_err(|e| format!("{command:?}: {e}"))?;
+    let stdout = child.stdout.take().ok_or("tests: no stdout")?;
     for line in BufReader::new(stdout).lines() {
         let line = line.map_err(|e| e.to_string())?;
         println!("{line}");
@@ -73,8 +70,25 @@ fn run_tests() -> Result<(BTreeMap<String, Outcome>, bool), String> {
             }
         }
     }
-    let status = child.wait().map_err(|e| e.to_string())?;
-    Ok((results, status.success()))
+    Ok(child.wait().map_err(|e| e.to_string())?.success())
+}
+
+fn run_tests() -> Result<(BTreeMap<String, Outcome>, bool), String> {
+    let mut results = BTreeMap::new();
+    println!("== cargo test --workspace");
+    let mut cargo = Command::new("cargo");
+    cargo
+        .args(["test", "--workspace", "--locked", "--no-fail-fast"])
+        .current_dir(crate::root());
+    let mut ok = collect(&mut cargo, &mut results)?;
+    let ui = crate::root().join("apps/desktop");
+    if ui.join("playwright.config.ts").exists() {
+        println!("== pnpm e2e");
+        let mut browser = crate::pnpm();
+        browser.arg("e2e").current_dir(ui);
+        ok &= collect(&mut browser, &mut results)?;
+    }
+    Ok((results, ok))
 }
 
 /// Returns the problems found; an empty list means the manifest holds.
@@ -113,7 +127,7 @@ pub fn check() -> Result<(), String> {
     let (results, tests_ok) = run_tests()?;
     let mut problems = evaluate(&manifest, &results);
     if !tests_ok {
-        problems.push("cargo test failed".into());
+        problems.push("a test command failed".into());
     }
     if problems.is_empty() {
         Ok(())

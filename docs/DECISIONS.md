@@ -17,6 +17,12 @@
 - Administrator actions need a helper installed by the system package; portable builds (AppImage) cannot run them.
 - The app's own actions on system packages cannot be undone and say so.
 
+## Window
+
+- One Tauri command, `call(method, params)`, over a plain Rust service (`crates/app`) that is tested without a window.
+- Browser tests drive the real service over a loopback bridge that exists only as an example binary; release builds have no such path.
+- The helper ships next to the app binary. An AppImage cannot hold it as root, so administrator actions are unavailable there.
+
 ## Local advisor and external AI
 
 - `cargo deny` also allows CDLA-Permissive-2.0: the bundled root certificate data used by TLS.

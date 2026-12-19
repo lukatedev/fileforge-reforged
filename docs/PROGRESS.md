@@ -29,3 +29,9 @@ Status: closed. `cargo xtask verify` PASS locally; A11 also runs in the `contain
 `advisor`: local classifier with `cargo xtask train`, model card, Anthropic and OpenAI-compatible providers, keychain storage, fixed base prompt, three skills. A14-A18.
 
 Status: closed. `cargo xtask verify` PASS locally. Not exercised against a real provider: tests use a local server. On kinds of folder unseen in training the local model is wrong often (see `MODEL_CARD.md`).
+
+## Phase 5: window
+
+Eight screens in two languages and two themes over `crates/app`. A19-A21 by browser tests against the real service on temporary data, A22 by the `installed` CI job. Screenshots reviewed by hand.
+
+Status: `cargo xtask verify` PASS locally. The Linux package was built and started on the development machine.

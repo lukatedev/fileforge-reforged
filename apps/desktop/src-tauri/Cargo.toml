@@ -1,0 +1,29 @@
+[package]
+name = "reforged-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Find what is left over and clean what you confirm"
+authors = ["lukatedev"]
+
+[[bin]]
+name = "fileforge-reforged"
+path = "src/main.rs"
+
+[dependencies]
+reforged-app = { path = "../../../crates/app" }
+serde_json.workspace = true
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["process"] }
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

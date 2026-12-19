@@ -23,15 +23,24 @@ pub fn output(program: &str, args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
+/// pnpm may be a `.cmd` shim on Windows or a script without an interpreter line elsewhere,
+/// and `Command` runs neither on its own.
+pub fn pnpm() -> Command {
+    if cfg!(windows) {
+        return Command::new("pnpm.cmd");
+    }
+    let mut shell = Command::new("sh");
+    shell.args(["-c", "exec pnpm \"$@\"", "pnpm"]);
+    shell
+}
+
 fn run(dir: &Path, program: &str, args: &[&str]) -> Result<(), String> {
     println!("== {program} {}", args.join(" "));
-    // pnpm is a .cmd shim on Windows, which Command does not resolve on its own.
-    let program = if cfg!(windows) && program == "pnpm" {
-        "pnpm.cmd"
-    } else {
-        program
+    let mut command = match program {
+        "pnpm" => pnpm(),
+        _ => Command::new(program),
     };
-    let status = Command::new(program)
+    let status = command
         .args(args)
         .current_dir(dir)
         .status()

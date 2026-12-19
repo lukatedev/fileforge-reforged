@@ -156,12 +156,18 @@ impl Model {
     pub fn assess_path(
         &self,
         path: &Path,
+        home: &Path,
         policy: &reforged_core::Policy,
         size: u64,
         age_days: u64,
     ) -> Opinion {
+        // The model knows the home folder as `~`; where it really is must not matter.
+        let written = match path.strip_prefix(home) {
+            Ok(rest) => format!("~/{}", rest.to_string_lossy()),
+            Err(_) => path.to_string_lossy().into_owned(),
+        };
         let sample = Sample {
-            path: path.to_string_lossy().into_owned(),
+            path: written,
             size,
             age_days,
         };

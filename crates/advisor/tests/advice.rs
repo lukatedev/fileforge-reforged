@@ -147,8 +147,13 @@ fn a15_the_local_model_never_calls_a_protected_path_cleanable() {
             None => PathBuf::from(&example.sample.path),
         };
         if policy.protection(&path).is_some() {
-            let opinion =
-                model.assess_path(&path, &policy, example.sample.size, example.sample.age_days);
+            let opinion = model.assess_path(
+                &path,
+                home,
+                &policy,
+                example.sample.size,
+                example.sample.age_days,
+            );
             assert_ne!(opinion.verdict, Verdict::Cleanable, "{}", path.display());
             checked += 1;
         }

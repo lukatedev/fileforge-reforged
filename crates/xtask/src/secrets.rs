@@ -40,7 +40,10 @@ fn has_private_email(line: &str) -> bool {
         let is_domain = host
             .rsplit_once('.')
             .is_some_and(|(_, tld)| tld.len() >= 2 && tld.chars().all(|c| c.is_ascii_alphabetic()));
-        let public = PUBLIC_EMAIL_HOSTS.contains(&host) || line[..i].ends_with("noreply");
+        // `icon@2x.png` is a file name, not an address.
+        let public = PUBLIC_EMAIL_HOSTS.contains(&host)
+            || host.ends_with(".png")
+            || line[..i].ends_with("noreply");
         local > 0 && is_domain && !public
     })
 }

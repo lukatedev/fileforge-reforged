@@ -1,0 +1,18 @@
+[package]
+name = "reforged-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+dirs = "6"
+reforged-advisor = { path = "../advisor" }
+reforged-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sysinfo = { version = "0.39", default-features = false, features = ["disk", "system"] }
+
+[dev-dependencies]
+tempfile = "3"
